@@ -1,0 +1,11 @@
+# 原始抓包与个人导出产物（严禁提交）
+*.har
+dom_dump*.json
+ai-pack*.zip
+secrets/
+
+# 临时与系统文件
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

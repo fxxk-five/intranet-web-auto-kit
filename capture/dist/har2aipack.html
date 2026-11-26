@@ -1,0 +1,2188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>通用内网抓包脱敏打包器 (har2aipack)</title>
+<style>
+  :root { --bg:#f8fafc; --card:#fff; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --blue:#2563eb; --green:#16a34a; --red:#dc2626; --amber:#d97706; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:20px; background:var(--bg); color:var(--text); font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif; }
+  .wrap { max-width:980px; margin:0 auto; }
+  .hero { background:linear-gradient(135deg,#0f172a,#1e3a8a); color:#f8fafc; padding:18px 22px; border-radius:12px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+  .hero h1 { margin:0; font-size:20px; }
+  .hero p { margin:4px 0 0; font-size:12px; color:#cbd5e1; }
+  .pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; background:rgba(255,255,255,.15); color:#fff; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(15,23,42,.04); }
+  .card h2 { margin:0 0 10px; font-size:15px; display:flex; align-items:center; gap:8px; }
+  .steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+  .step { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px; font-size:13px; }
+  .step b { color:var(--blue); }
+  .drop { border:2px dashed #94a3b8; border-radius:10px; padding:26px 16px; text-align:center; background:#f8fafc; cursor:pointer; transition:.15s; }
+  .drop.drag { border-color:var(--blue); background:#eff6ff; }
+  .drop-title { font-size:15px; font-weight:700; margin-bottom:6px; }
+  .drop-sub { font-size:12px; color:var(--muted); }
+  .file-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; justify-content:center; }
+  .chip { background:#dbeafe; color:#1e40af; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+  .chip-dom { background:#dcfce7; color:#166534; }
+  .btn { border:1px solid var(--border); background:#fff; color:var(--text); border-radius:6px; padding:7px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+  .btn:hover:not(:disabled) { background:#f1f5f9; }
+  .btn:disabled { opacity:.45; cursor:not-allowed; }
+  .btn-primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .btn-primary:hover:not(:disabled) { background:#1d4ed8; }
+  .btn-danger { background:var(--red); border-color:var(--red); color:#fff; }
+  .btn-green { background:var(--green); border-color:var(--green); color:#fff; }
+  .btn-green:hover:not(:disabled) { background:#15803d; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; margin-bottom:12px; }
+  .kpi { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; text-align:center; }
+  .kpi strong { display:block; font-size:20px; color:var(--text); }
+  .kpi span { font-size:12px; color:var(--muted); }
+  .gate { padding:12px 14px; border-radius:8px; margin-bottom:12px; font-size:13px; }
+  .gate-ok { background:#dcfce7; border:1px solid #86efac; color:#166534; }
+  .gate-fail { background:#fee2e2; border:1px solid #fca5a5; color:#991b1b; }
+  .badges { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:6px; background:#e2e8f0; color:#334155; font-weight:600; }
+  .badge-warn { background:#fef3c7; color:#92400e; }
+  .tabs { display:flex; gap:6px; border-bottom:1px solid #e2e8f0; padding-bottom:6px; margin-bottom:8px; flex-wrap:wrap; }
+  .tab { padding:4px 10px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:600; color:var(--muted); }
+  .tab.active { background:#dbeafe; color:#1d4ed8; }
+  pre { margin:0; background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; max-height:360px; overflow:auto; font:12px/1.5 Consolas,monospace; white-space:pre-wrap; word-break:break-all; }
+  .notice { background:#fffbeb; border:1px solid #fcd34d; color:#92400e; padding:10px 12px; border-radius:8px; font-size:12px; margin-top:12px; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>通用内网抓包脱敏打包器（har2aipack v1.0）</h1>
+      <p>纯本地离线运行，零安装、零联网。兼容 Win10 / Win11 的 Edge 与 Chrome，把原始 HAR 清洗脱敏为 &lt; 1.5 MB 的 ai-pack.zip 供外网 AI 快速生成自动化脚本。</p>
+    </div>
+    <span class="pill">5 层纵深脱敏 + 硬门禁验漏</span>
+  </div>
+
+  <div class="card">
+    <h2>内网 3 步通用采集指引（换任何新内网系统都一样）</h2>
+    <div class="steps">
+      <div class="step">
+        <b>第 1 步：浏览器导出 HAR</b><br />
+        在 Edge 或 Chrome 打开目标内网页面 -> 按 <code>F12</code> 打开 <b>网络(Network)</b> -> 勾选 <b>保留日志</b> 与 <b>停用缓存</b> -> 手工完整走 1～2 笔业务（尽量覆盖 1 笔异常）-> 在请求列表右键选 <b>以含内容的 HAR 格式保存所有内容</b>。
+      </div>
+      <div class="step">
+        <b>第 2 步：补采 iframe 与缓存 JS（强烈建议，3 秒）</b><br />
+        点下方按钮复制补采代码，在内网页 <code>F12 控制台(Console)</code> 粘贴回车，自动下载 <code>dom_dump_*.json</code>（解决嵌套 iframe HTML 和 304 缓存脚本缺失问题）。
+        <div style="margin-top:8px">
+          <button id="btn-copy-snippet" class="btn btn-primary" type="button">一键复制控制台补采代码</button>
+          <span id="copy-tip" style="font-size:12px;color:#16a34a;margin-left:6px"></span>
+        </div>
+      </div>
+      <div class="step">
+        <b>第 3 步：拖入本页脱敏并导出</b><br />
+        把 <code>.har</code>（可连同 <code>dom_dump_*.json</code> 一起选中）拖入下方区域 -> 检查绿色安全门禁 -> 点击 <b>下载脱敏 ai-pack.zip</b> 带出内网发给 AI 即可。
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>拖入原始文件（全程仅在浏览器内存处理，不上传任何服务器）</h2>
+    <input id="file-input" type="file" accept=".har,.json" multiple class="hidden" />
+    <div id="drop-zone" class="drop">
+      <div class="drop-title">点击选择 或 直接把 .har（及可选 dom_dump.json）拖到这里</div>
+      <div class="drop-sub">支持同时拖入 1 个 .har 文件和多个 dom_dump_*.json 文件</div>
+      <div id="file-chips" class="file-chips"></div>
+    </div>
+    <div class="row">
+      <button id="btn-run" class="btn btn-primary" type="button" disabled>开始脱敏清洗与编译</button>
+      <button id="btn-reset" class="btn" type="button">清空重来</button>
+      <span id="status-text" style="font-size:12px;color:#475569">等待导入 .har 文件...</span>
+    </div>
+  </div>
+
+  <div id="result-card" class="card hidden">
+    <h2>脱敏审计结果与预览</h2>
+    <div id="gate-box" class="gate"></div>
+    <div class="kpis">
+      <div class="kpi"><strong id="k-apis">0</strong><span>业务接口数</span></div>
+      <div class="kpi"><strong id="k-js">0</strong><span>业务 JS 数</span></div>
+      <div class="kpi"><strong id="k-pages">0</strong><span>精简页面数</span></div>
+      <div class="kpi"><strong id="k-skipjs">0</strong><span>已滤三方库</span></div>
+      <div class="kpi"><strong id="k-redacted">0</strong><span>累计脱敏次</span></div>
+      <div class="kpi"><strong id="k-size">0 KB</strong><span>标准包体积</span></div>
+    </div>
+    <div id="env-badges" class="badges"></div>
+    <div class="row" style="margin-top:0;margin-bottom:12px">
+      <button id="btn-download" class="btn btn-green" type="button" disabled>下载脱敏 ai-pack.zip</button>
+      <button id="btn-scrub" class="btn btn-danger hidden" type="button">一键二次强力抹除拦截项并复检</button>
+    </div>
+    <div class="tabs">
+      <span class="tab active" data-tab="manifest">00-MANIFEST.json</span>
+      <span class="tab" data-tab="apis">01-API-CONTRACTS.json</span>
+      <span class="tab" data-tab="scripts">04-BIZ-SCRIPTS/_INDEX.json</span>
+      <span class="tab" data-tab="files">全部输出文件清单</span>
+    </div>
+    <pre id="preview-box"></pre>
+    <div class="notice">
+      安全提醒：下载完 <b>ai-pack-*.zip</b> 后，请立即删除内网电脑上的原始明文 <code>.har</code> 与 <code>dom_dump_*.json</code>，只把脱敏后的 <code>ai-pack-*.zip</code> 带出内网。
+    </div>
+  </div>
+</div>
+
+<!-- core/redactor.js -->
+<script>
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.AiPackRedactor = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var HEADER_CRED_RE = /(?:^|-)(cookie|set-cookie|authorization|proxy-authorization|x-auth|x-token|x-csrf|x-xsrf|x-session|x-api-key|x-secret|x-sign|token|secret|ticket)/i;
+  var KEY_CRED_RE = /(pass|pwd|secret|token|auth|cookie|session|jsessionid|ticket|^st$|tgc|csrf|xsrf|private[_-]?key|access[_-]?key|app[_-]?secret|bearer|jwt|signature)/i;
+  var KEY_MOBILE_RE = /(mobile|phone|tel|cell|contact[_-]?num|fixtel|safetycode)/i;
+  var KEY_IDCARD_RE = /(id[_-]?card|cert[_-]?no|identity|signpersonid|sfz|身份证)/i;
+  var KEY_STAFFID_RE = /(staff[_-]?id|emp[_-]?id|emp[_-]?no|user[_-]?id|user[_-]?code|login[_-]?name|account|operator[_-]?id|dlvperson[_-]?no|dlvpersonid|工号)/i;
+  var KEY_ADDR_RE = /(addr|address|street|detail[_-]?loc|withdrawaladdr|地址)/i;
+  var KEY_WAYBILL_RE = /(waybill|mail[_-]?no|track[_-]?no|order[_-]?no|bill[_-]?no|express[_-]?no|maillist|运单|单号)/i;
+  var KEY_PERSON_RE = /((user|staff|emp|dlv|deliver|sign|sender|receiver|cust|real|true|nick|oper|create|update|contact|link).*(name|linker)|^name$|^namecn$|^cnname$|姓名|投递员|签收人|收件人|寄件人)/i;
+  var KEY_PERSON_ALLOW_RE = /(roadseg|template|model|file|org|dept|product|type|city|province|district|brand|class|tag|btn|menu|carline|exchange|stack|warehouse|system|host|server|app|page|module|bizproduct|baseproduct)/i;
+  var KEY_TS_RE = /(time|date|ts|timestamp|gmt|created|modified|occur|_datetime)/i;
+
+  function createSessionRedactor() {
+    var maps = Object.create(null);
+    var counters = Object.create(null);
+    var stats = {
+      credentials: 0,
+      headers: 0,
+      phones: 0,
+      idCards: 0,
+      persons: 0,
+      staffIds: 0,
+      addresses: 0,
+      waybills: 0,
+      localPaths: 0,
+      binaries: 0,
+    };
+
+    function bump(k) {
+      stats[k] = (stats[k] || 0) + 1;
+    }
+
+    function mapToken(category, raw, formatter) {
+      var s = String(raw == null ? '' : raw).trim();
+      if (!s) return s;
+      if (!maps[category]) {
+        maps[category] = Object.create(null);
+        counters[category] = 0;
+      }
+      if (!Object.prototype.hasOwnProperty.call(maps[category], s)) {
+        counters[category] += 1;
+        maps[category][s] = formatter(counters[category], s);
+      }
+      return maps[category][s];
+    }
+
+    function isAlreadyPlaceholder(s) {
+      return /^<[A-Z_]+(?:_\d+)?(?::[^>]*)?>$/.test(s) || /^130\*{4}\d{4}$/.test(s);
+    }
+
+    function isLikelyMsTimestamp(s, keyName) {
+      if (!/^1[6-9]\d{11}$/.test(s)) return false;
+      if (keyName && KEY_WAYBILL_RE.test(keyName)) return false;
+      return true;
+    }
+
+    function maskPhone(raw) {
+      var s = String(raw || '').trim();
+      if (!s || isAlreadyPlaceholder(s)) return s;
+      bump('phones');
+      return mapToken('phone', s, function (idx) {
+        return '130****' + String(idx).padStart(4, '0');
+      });
+    }
+
+    function maskWaybill(raw) {
+      var s = String(raw || '').trim();
+      if (!s || isAlreadyPlaceholder(s)) return s;
+      bump('waybills');
+      var fmt = /^\d+$/.test(s) ? 'digits' : 'alnum';
+      return mapToken('waybill', s, function (idx) {
+        return '<WAYBILL_' + idx + ':len=' + s.length + ',fmt=' + fmt + '>';
+      });
+    }
+
+    function maskPerson(raw) {
+      var s = String(raw || '').trim();
+      if (!s || isAlreadyPlaceholder(s)) return s;
+      if (/^(-?请选择-?|全部|无|null|undefined)$/i.test(s)) return s;
+      bump('persons');
+      // 兼容 "姓名-工号" 格式（如 张三-7100...）
+      var pair = s.match(/^([^\d\-]{1,12})-(\d{5,20})$/);
+      if (pair) {
+        var pName = mapToken('person', pair[1], function (idx) { return '<PERSON_' + idx + '>'; });
+        bump('staffIds');
+        var pId = mapToken('staffId', pair[2], function (idx) { return '<STAFFID_' + idx + ':len=' + pair[2].length + '>'; });
+        return pName + '-' + pId;
+      }
+      return mapToken('person', s, function (idx) { return '<PERSON_' + idx + '>'; });
+    }
+
+    function maskStaffId(raw) {
+      var s = String(raw || '').trim();
+      if (!s || isAlreadyPlaceholder(s)) return s;
+      bump('staffIds');
+      return mapToken('staffId', s, function (idx) {
+        return '<STAFFID_' + idx + ':len=' + s.length + '>';
+      });
+    }
+
+    function maskIdCard(raw) {
+      var s = String(raw || '').trim();
+      if (!s || isAlreadyPlaceholder(s)) return s;
+      bump('idCards');
+      return mapToken('idCard', s, function (idx) {
+        return '<IDCARD_' + idx + ':len=' + s.length + '>';
+      });
+    }
+
+    function maskAddr(raw) {
+      var s = String(raw || '').trim();
+      if (!s || isAlreadyPlaceholder(s)) return s;
+      bump('addresses');
+      return mapToken('addr', s, function (idx) {
+        return '<ADDR_' + idx + ':len=' + s.length + '>';
+      });
+    }
+
+    function maskCred(raw) {
+      var s = String(raw == null ? '' : raw);
+      if (!s || isAlreadyPlaceholder(s)) return s;
+      bump('credentials');
+      return '<CRED:len=' + s.length + '>';
+    }
+
+    function redactCookieHeader(val, isSetCookie) {
+      var s = String(val || '');
+      if (!s) return s;
+      bump('headers');
+      if (isSetCookie) {
+        var parts = s.split(';');
+        var first = parts[0] || '';
+        var eq = first.indexOf('=');
+        if (eq > 0) {
+          var ckName = first.slice(0, eq).trim();
+          var ckVal = first.slice(eq + 1).trim();
+          parts[0] = ckName + '=<REDACTED:' + ckVal.length + '>';
+        } else {
+          parts[0] = '<REDACTED>';
+        }
+        return parts.join(';');
+      }
+      return s
+        .split(';')
+        .map(function (seg) {
+          var t = seg.trim();
+          if (!t) return '';
+          var eq = t.indexOf('=');
+          if (eq <= 0) return '<REDACTED>';
+          var k = t.slice(0, eq).trim();
+          var v = t.slice(eq + 1).trim();
+          return k + '=<REDACTED:' + v.length + '>';
+        })
+        .filter(Boolean)
+        .join('; ');
+    }
+
+    function redactUrl(urlStr) {
+      var s = String(urlStr || '');
+      if (!s) return s;
+      // 处理 ;jsessionid=xxx 路径参数
+      s = s.replace(/(;jsessionid=)([^;?\s"'<>]+)/gi, function (_, pfx, v) {
+        bump('credentials');
+        return pfx + '<CRED:len=' + v.length + '>';
+      });
+      var qIdx = s.indexOf('?');
+      if (qIdx === -1) return s;
+      var base = s.slice(0, qIdx);
+      var query = s.slice(qIdx + 1);
+      var pairs = query.split('&').map(function (pair) {
+        if (!pair) return '';
+        var eq = pair.indexOf('=');
+        if (eq === -1) return pair;
+        var rawK = pair.slice(0, eq);
+        var rawV = pair.slice(eq + 1);
+        var k = safeDecode(rawK);
+        var v = safeDecode(rawV);
+        if (KEY_CRED_RE.test(k)) {
+          return rawK + '=' + encodeURIComponent(maskCred(v));
+        }
+        if (KEY_MOBILE_RE.test(k)) {
+          return rawK + '=' + encodeURIComponent(maskPhone(v));
+        }
+        if (KEY_WAYBILL_RE.test(k)) {
+          return rawK + '=' + encodeURIComponent(redactCommaList(v, maskWaybill));
+        }
+        if (KEY_PERSON_RE.test(k) && !KEY_PERSON_ALLOW_RE.test(k)) {
+          return rawK + '=' + encodeURIComponent(maskPerson(v));
+        }
+        // 保留瑞数动态参数名但打码超长动态令牌
+        if (v.length >= 24 && /^[A-Za-z0-9._~+\/-]+$/.test(v) && !/^https?:\/\//i.test(v)) {
+          return rawK + '=' + encodeURIComponent('<WAF_OR_SIG:len=' + v.length + '>');
+        }
+        return rawK + '=' + encodeURIComponent(redactText(v, k));
+      });
+      return base + '?' + pairs.join('&');
+    }
+
+    function safeDecode(s) {
+      try {
+        return decodeURIComponent(String(s).replace(/\+/g, ' '));
+      } catch (e) {
+        return String(s);
+      }
+    }
+
+    function redactCommaList(val, fn) {
+      var s = String(val || '');
+      if (s.indexOf(',') === -1) return fn(s);
+      return s
+        .split(',')
+        .map(function (item) {
+          var t = item.trim();
+          return t ? fn(t) : '';
+        })
+        .join(',');
+    }
+
+    function redactHeaders(headersList) {
+      if (!Array.isArray(headersList)) return [];
+      return headersList.map(function (h) {
+        var name = String((h && h.name) || '');
+        var val = String((h && h.value) || '');
+        var lower = name.toLowerCase();
+        if (lower === 'cookie') {
+          return { name: name, value: redactCookieHeader(val, false) };
+        }
+        if (lower === 'set-cookie') {
+          return { name: name, value: redactCookieHeader(val, true) };
+        }
+        if (lower === 'location' || lower === 'referer') {
+          return { name: name, value: redactUrl(val) };
+        }
+        if (HEADER_CRED_RE.test(lower)) {
+          bump('headers');
+          return { name: name, value: '<CRED:len=' + val.length + '>' };
+        }
+        return { name: name, value: redactText(val, lower) };
+      });
+    }
+
+    function redactText(text, keyHint) {
+      var s = String(text == null ? '' : text);
+      if (!s || isAlreadyPlaceholder(s)) return s;
+
+      // 1. JWT
+      s = s.replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, function (m) {
+        bump('credentials');
+        return '<JWT:len=' + m.length + '>';
+      });
+
+      // 2. Bearer / Basic Auth
+      s = s.replace(/\b(Bearer|Basic)\s+([A-Za-z0-9._~+/=-]{8,})/gi, function (_, scheme, tok) {
+        bump('credentials');
+        return scheme + ' <CRED:len=' + tok.length + '>';
+      });
+
+      // 3. URL 内 CAS ticket / jsessionid
+      s = s.replace(/(;jsessionid=)([^;?\s"'<>]+)/gi, function (_, p, v) {
+        bump('credentials');
+        return p + '<CRED:len=' + v.length + '>';
+      });
+      s = s.replace(/([?&](?:ticket|ST|token|access_token)=)([^&\s"'<>]+)/gi, function (_, p, v) {
+        bump('credentials');
+        return p + '<CRED:len=' + v.length + '>';
+      });
+
+      // 4. 18 位中国身份证号
+      s = s.replace(/(^|[^\d])([1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx])(?=$|[^\d])/g, function (_, pfx, id) {
+        return pfx + maskIdCard(id);
+      });
+
+      // 5. 已部分脱敏的手机号或完整 11 位手机号（避免切中 13 位时间戳）
+      s = s.replace(/(^|[^\d])(1[3-9]\d\*{4}\d{4}|\*{6,8}\d{4})(?=$|[^\d])/g, function (_, pfx, ph) {
+        if (/^130\*{4}\d{4}$/.test(ph)) return pfx + ph;
+        return pfx + maskPhone(ph);
+      });
+      if (!keyHint || !KEY_TS_RE.test(keyHint)) {
+        s = s.replace(/(^|[^\d])(1[3-9]\d{9})(?=$|[^\d])/g, function (_, pfx, ph) {
+          return pfx + maskPhone(ph);
+        });
+      }
+
+      // 6. 典型中文用户信息上下文（必须在通用长数字替换前执行，并兼容 HTML 内夹杂标签与 &nbsp;）
+      s = s.replace(/(投递员|当前用户|操作员|登录用户|欢迎您?)(\s*[:：]?(?:\s|<[^>]+>|&nbsp;)*)(\d{5,20})((?:\s|&nbsp;)+)([\u4e00-\u9fa5]{2,4})(?=$|[\s<,，。;；）)])/g, function (_, lbl, sep, id, sp, name) {
+        return lbl + sep + maskStaffId(id) + sp + maskPerson(name);
+      });
+      s = s.replace(/(投递员|当前用户|操作员|登录用户|欢迎您?)(\s*[:：]?(?:\s|<[^>]+>|&nbsp;)*)([\u4e00-\u9fa5]{2,4})(?=$|[\s<,，。;；）)])/g, function (_, lbl, sep, name) {
+        return lbl + sep + maskPerson(name);
+      });
+      s = s.replace(/([\u4e00-\u9fa5]{2,4})-([\d*]{6,20})(?=$|[^A-Za-z0-9*])/g, function (_, name, id) {
+        var pName = mapToken('person', name, function (idx) { bump('persons'); return '<PERSON_' + idx + '>'; });
+        var pId = mapToken('staffId', id, function (idx) { bump('staffIds'); return '<STAFFID_' + idx + ':len=' + id.length + '>'; });
+        return pName + '-' + pId;
+      });
+
+      // 6.5 自由文本中文详细地址（覆盖 HTML 表格与非标准/截断文本）
+      s = s.replace(/[\u4e00-\u9fa5]{2,8}(?:省|自治区|市)[\u4e00-\u9fa5]{1,8}(?:市|区|县|旗)[\u4e00-\u9fa5A-Za-z0-9*（）()-]{3,60}(?:路|街|道|巷|村|园|大厦|广场|小区|号|楼|室|云仓|仓)[\u4e00-\u9fa5A-Za-z0-9*#（）()-]{0,40}/g, function (addr) {
+        return maskAddr(addr);
+      });
+
+      // 7. 字母数字混合运单号（EMS/顺丰/京东等）
+      s = s.replace(/\b(?:[A-Z]{2}\d{9,14}[A-Z]{0,2}|(?:SF|JD|YT|ZT|ST|YD)\d{10,15})\b/g, function (wb) {
+        return maskWaybill(wb);
+      });
+
+      // 8. 11~16 位纯数字（显式保护 13 位毫秒时间戳 1[6-9]\d{11}）
+      s = s.replace(/(^|[^\d])(\d{11,16})(?=$|[^\d])/g, function (_, pfx, num) {
+        if (isLikelyMsTimestamp(num, keyHint)) return pfx + num;
+        if (keyHint && KEY_TS_RE.test(keyHint)) return pfx + num;
+        return pfx + maskWaybill(num);
+      });
+
+      // 9. 本机 Windows 绝对路径
+      s = s.replace(/[A-Za-z]:\\(?:[^\s"'<>|*?]+\\)+[^\s"'<>|*?]+/g, function () {
+        bump('localPaths');
+        return '<LOCAL_PATH>';
+      });
+
+      return s;
+    }
+
+    function redactValueByKey(key, val) {
+      if (val === null || val === undefined) return val;
+      if (typeof val === 'boolean') return val;
+      if (typeof val === 'number') {
+        var ns = String(val);
+        if (isLikelyMsTimestamp(ns, key)) return val;
+        if (KEY_MOBILE_RE.test(key) && /^1[3-9]\d{9}$/.test(ns)) return maskPhone(ns);
+        if (KEY_STAFFID_RE.test(key) && ns.length >= 5) return maskStaffId(ns);
+        if (KEY_WAYBILL_RE.test(key) && ns.length >= 8) return maskWaybill(ns);
+        return val;
+      }
+      if (Array.isArray(val)) {
+        return val.map(function (item) {
+          return redactValueByKey(key, item);
+        });
+      }
+      if (typeof val === 'object') {
+        return redactJson(val);
+      }
+
+      var s = String(val);
+      if (!s) return s;
+
+      // 嵌套 JSON 字符串（如 form 字段 maillist="[...]"）
+      var trimmed = s.trim();
+      if ((trimmed.charAt(0) === '{' && trimmed.charAt(trimmed.length - 1) === '}') ||
+          (trimmed.charAt(0) === '[' && trimmed.charAt(trimmed.length - 1) === ']')) {
+        try {
+          var parsedNested = JSON.parse(trimmed);
+          if (parsedNested && typeof parsedNested === 'object') {
+            return JSON.stringify(redactJson(parsedNested));
+          }
+        } catch (e) {}
+      }
+
+      if (KEY_CRED_RE.test(key)) return maskCred(s);
+      if (KEY_IDCARD_RE.test(key)) return maskIdCard(s);
+      if (KEY_MOBILE_RE.test(key)) return maskPhone(s);
+      if (KEY_STAFFID_RE.test(key)) return maskStaffId(s);
+      if (KEY_ADDR_RE.test(key)) return maskAddr(s);
+      if (KEY_WAYBILL_RE.test(key)) return redactCommaList(s, maskWaybill);
+      if (KEY_PERSON_RE.test(key) && !KEY_PERSON_ALLOW_RE.test(key)) {
+        return redactCommaList(s, maskPerson);
+      }
+      return redactText(s, key);
+    }
+
+    function redactJson(obj) {
+      if (obj === null || obj === undefined || typeof obj !== 'object') {
+        return typeof obj === 'string' ? redactText(obj) : obj;
+      }
+      if (Array.isArray(obj)) {
+        return obj.map(function (el) { return redactJson(el); });
+      }
+      var out = {};
+      var keys = Object.keys(obj);
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        var v = obj[k];
+        // 若对象键本身是长单号（如 {"9800000000001": "1"} 这种以单号为键的批量结果字典）
+        var outKey = /^(?:\d{11,16}|[A-Z]{2}\d{9,14}[A-Z]{0,2})$/.test(k) && !isLikelyMsTimestamp(k)
+          ? maskWaybill(k)
+          : k;
+        out[outKey] = redactValueByKey(k, v);
+      }
+      return out;
+    }
+
+    function parseAndRedactForm(rawBody) {
+      var s = String(rawBody || '');
+      if (!s) return { params: {}, encoded: '' };
+      var params = {};
+      var outPairs = [];
+      var parts = s.split('&');
+      for (var i = 0; i < parts.length; i++) {
+        if (!parts[i]) continue;
+        var eq = parts[i].indexOf('=');
+        var rawK = eq === -1 ? parts[i] : parts[i].slice(0, eq);
+        var rawV = eq === -1 ? '' : parts[i].slice(eq + 1);
+        var k = safeDecode(rawK);
+        var v = safeDecode(rawV);
+        var cleanV = redactValueByKey(k, v);
+        params[k] = cleanV;
+        outPairs.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(cleanV)));
+      }
+      return { params: params, encoded: outPairs.join('&') };
+    }
+
+    function redactMultipart(rawBody, contentType) {
+      var m = String(contentType || '').match(/boundary=([^;\s"]+|"[^"]+")/i);
+      if (!m) {
+        bump('binaries');
+        return '<MULTIPART_OMITTED:len=' + String(rawBody || '').length + '>';
+      }
+      var boundary = m[1].replace(/^"|"$/g, '');
+      var parts = String(rawBody || '').split('--' + boundary);
+      var out = [];
+      for (var i = 0; i < parts.length; i++) {
+        var part = parts[i];
+        if (!part || part.trim() === '--') continue;
+        var sepIdx = part.indexOf('\r\n\r\n');
+        var sepLen = 4;
+        if (sepIdx === -1) {
+          sepIdx = part.indexOf('\n\n');
+          sepLen = 2;
+        }
+        if (sepIdx === -1) continue;
+        var hdr = part.slice(0, sepIdx);
+        var val = part.slice(sepIdx + sepLen).replace(/\r?\n$/, '');
+        var nameM = hdr.match(/name="([^"]+)"/i);
+        var fileM = hdr.match(/filename="([^"]*)"/i);
+        var name = nameM ? nameM[1] : 'field_' + i;
+        if (fileM) {
+          bump('binaries');
+          out.push(name + '=<FILE_OMITTED:len=' + val.length + '>');
+        } else {
+          out.push(name + '=' + String(redactValueByKey(name, val)));
+        }
+      }
+      return out.join('\n');
+    }
+
+    function redactBody(rawBody, contentType) {
+      if (rawBody === null || rawBody === undefined) return { kind: 'empty', value: '' };
+      var s = String(rawBody);
+      if (!s) return { kind: 'empty', value: '' };
+      var ct = String(contentType || '').toLowerCase();
+
+      if (ct.indexOf('multipart/form-data') !== -1) {
+        return { kind: 'multipart', value: redactMultipart(s, ct) };
+      }
+
+      if (ct.indexOf('application/x-www-form-urlencoded') !== -1 ||
+          (!ct && s.indexOf('=') !== -1 && s.trim().charAt(0) !== '{' && s.trim().charAt(0) !== '[' && s.trim().charAt(0) !== '<')) {
+        var f = parseAndRedactForm(s);
+        return { kind: 'form', params: f.params, value: f.encoded };
+      }
+
+      var trimmed = s.trim();
+      if (ct.indexOf('json') !== -1 || trimmed.charAt(0) === '{' || trimmed.charAt(0) === '[' ||
+          (trimmed.charAt(0) === '"' && trimmed.charAt(trimmed.length - 1) === '"')) {
+        try {
+          var parsed = JSON.parse(trimmed);
+          if (parsed !== null && typeof parsed === 'object') {
+            return { kind: 'json', value: redactJson(parsed) };
+          }
+          if (typeof parsed === 'string') {
+            return { kind: 'json_string', value: redactText(parsed) };
+          }
+        } catch (e) {}
+      }
+
+      return { kind: 'text', value: redactText(s) };
+    }
+
+    return {
+      redactUrl: redactUrl,
+      redactHeaders: redactHeaders,
+      redactText: redactText,
+      redactJson: redactJson,
+      redactValueByKey: redactValueByKey,
+      parseAndRedactForm: parseAndRedactForm,
+      redactBody: redactBody,
+      maskPerson: maskPerson,
+      maskStaffId: maskStaffId,
+      maskPhone: maskPhone,
+      maskWaybill: maskWaybill,
+      maskIdCard: maskIdCard,
+      maskAddr: maskAddr,
+      getStats: function () { return Object.assign({}, stats); },
+    };
+  }
+
+  // 第 5 层：导出前独立硬门禁（扫描所有待输出文件，拦截任何未脱敏高危残留）
+  var HARD_GATE_RULES = [
+    { kind: 'JWT', re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g },
+    { kind: 'RAW_COOKIE', re: /"(?:cookie|set-cookie)"\s*:\s*"[^"]*(?:JSESSIONID|TGC|SESSION|FSSBB)[^"=]*=(?!<REDACTED)[^";\s]{6,}/gi },
+    { kind: 'CAS_TICKET', re: /[?&](?:ticket|ST)=(?!<CRED)ST-[A-Za-z0-9._-]{8,}/gi },
+    { kind: 'RAW_PASSWORD', re: /(?:^|[&{,\s"])(?:password|passwd|pwd)(?:"\s*:\s*"|=)(?!<CRED|<REDACTED)[^&"\s,}{]{4,}/gi },
+    { kind: 'IDCARD', re: /(?:^|[^\d])([1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx])(?=$|[^\d])/g },
+    { kind: 'RAW_MOBILE', re: /(?:^|[^\d])(1[3-9]\d{9})(?=$|[^\d])/g },
+    { kind: 'LOCAL_PATH', re: /[A-Za-z]:\\(?:Users|Documents|Desktop|code)\\[^\s"'<>]+/gi },
+  ];
+
+  // 对业务 JS 仅扫描高置信凭据（不因正常代码里的常量数字阻断）
+  var SCRIPT_SECRET_RULES = [
+    { kind: 'JWT', re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g },
+    { kind: 'HARDCODED_SECRET', re: /(?:secretKey|appSecret|privateKey|accessKeySecret|Authorization)\s*[:=]\s*["'][A-Za-z0-9+/=_-]{16,}["']/gi },
+  ];
+
+  function auditFiles(filesMap) {
+    var blockers = [];
+    var scriptWarnings = [];
+    filesMap.forEach(function (content, relPath) {
+      if (typeof content !== 'string') return;
+      if (relPath === '00-MANIFEST.json') return;
+      var isBizScript = relPath.indexOf('04-BIZ-SCRIPTS/') === 0 && relPath.slice(-3) === '.js';
+      var rules = isBizScript ? SCRIPT_SECRET_RULES : HARD_GATE_RULES;
+      var lines = content.split(/\r?\n/);
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        for (var r = 0; r < rules.length; r++) {
+          var rule = rules[r];
+          rule.re.lastIndex = 0;
+          var m = rule.re.exec(line);
+          if (m) {
+            var hit = {
+              file: relPath,
+              line: i + 1,
+              kind: rule.kind,
+              snippet: m[0].slice(0, 60),
+            };
+            if (isBizScript) {
+              if (scriptWarnings.length < 30) scriptWarnings.push(hit);
+            } else {
+              if (blockers.length < 50) blockers.push(hit);
+            }
+          }
+        }
+      }
+    });
+    return {
+      passed: blockers.length === 0,
+      blockers: blockers,
+      scriptWarnings: scriptWarnings,
+    };
+  }
+
+  function scrubBlockersInFiles(filesMap) {
+    var r = createSessionRedactor();
+    filesMap.forEach(function (content, relPath) {
+      if (typeof content !== 'string') return;
+      if (relPath === '00-MANIFEST.json' || relPath.indexOf('04-BIZ-SCRIPTS/') === 0) return;
+      var cleaned = r.redactText(content);
+      cleaned = cleaned.replace(/(password|passwd|pwd)([=:]\s*"?)(?!<CRED)([^&"\s,}{]{4,})/gi, '$1$2<CRED>');
+      filesMap.set(relPath, cleaned);
+    });
+    return auditFiles(filesMap);
+  }
+
+  return {
+    createSessionRedactor: createSessionRedactor,
+    auditFiles: auditFiles,
+    scrubBlockersInFiles: scrubBlockersInFiles,
+  };
+});
+
+</script>
+<!-- core/filter.js -->
+<script>
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.AiPackFilter = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var STATIC_EXT_RE = /\.(png|jpe?g|gif|webp|ico|bmp|svg|woff2?|ttf|eot|otf|css|map|mp3|mp4|wav|pdf|zip|rar)(\?|$)/i;
+  var HEARTBEAT_RE = /(heartbeat|ping|keepalive|isticketexpired|recvindexmsgs|recvlistajax|bulletin|sockjs|__webpack_hmr|favicon\.ico)/i;
+
+  var VENDOR_PATTERNS = [
+    { name: 'jquery', re: /(?:^|\/)(?:jquery|zepto)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'bootstrap', re: /(?:^|\/)bootstrap(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'vue', re: /(?:^|\/)(?:vue|vuex|vue-router)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'react', re: /(?:^|\/)(?:react|react-dom|redux)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'element-ui', re: /(?:^|\/)(?:element-ui|element-plus|iview|vant|antd)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'echarts', re: /(?:^|\/)(?:echarts|highcharts|chart|d3)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'lodash', re: /(?:^|\/)(?:lodash|underscore|ramda)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'moment', re: /(?:^|\/)(?:moment|dayjs|date-fns)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'axios', re: /(?:^|\/)(?:axios|superagent)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'layui-layer', re: /(?:^|\/)(?:layui|layer|laydate|jbox|select2|ztree|easyui|datatables|wdatepicker|My97DatePicker)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'chunk-vendors', re: /(?:^|\/)(?:chunk-vendors|vendors|vendor|polyfill|runtime|manifest|common-lib|lib)[.~-]?[a-f0-9]*\.js$/i },
+    { name: 'ruishu-waf', re: /(?:^|\/)(?:[0-9a-f]{6,}|[A-Za-z0-9]{10,}\.[0-9a-f]{6,})\.js$/i },
+  ];
+
+  var VENDOR_HEADER_RE = /jQuery JavaScript Library|Bootstrap v\d|Vue\.js v\d|React v\d|Element UI|ECharts|Select2|jBox|My97DatePicker|lodash|Moment\.js|axios v\d|__webpack_require__.*chunk-vendors/i;
+  var BIZ_KEYWORDS_RE = /(\$\.ajax|XMLHttpRequest|fetch\s*\(|resCode|resMsg|resMess|A00001|B00001|waybill|query|submit|confirm|save|update|delete|batch|export|print)/i;
+
+  function stripQuery(url) {
+    return String(url || '').split('#')[0].split('?')[0];
+  }
+
+  function pathnameOf(url) {
+    try {
+      return new URL(url).pathname || '/';
+    } catch (e) {
+      return stripQuery(url);
+    }
+  }
+
+  function isStaticAsset(url, mimeType, resourceType) {
+    var rt = String(resourceType || '').toLowerCase();
+    if (rt === 'image' || rt === 'font' || rt === 'stylesheet' || rt === 'media') return true;
+    var mime = String(mimeType || '').toLowerCase();
+    if (/^(image|font|audio|video)\/|text\/css/.test(mime)) return true;
+    return STATIC_EXT_RE.test(stripQuery(url));
+  }
+
+  function isHeartbeat(url) {
+    return HEARTBEAT_RE.test(pathnameOf(url));
+  }
+
+  function isLikelyApiRequest(req) {
+    var url = String((req && req.url) || '');
+    var rt = String((req && req.resourceType) || '').toLowerCase();
+    var mime = String((req && req.respMimeType) || '').toLowerCase();
+    var method = String((req && req.method) || 'GET').toUpperCase();
+
+    if (isStaticAsset(url, mime, rt)) return false;
+    if (isHeartbeat(url)) return false;
+    if (/\.js(\?|$)/i.test(stripQuery(url))) return false;
+    if (rt === 'xhr' || rt === 'fetch') return true;
+
+    // 兼容 HAR 未标 _resourceType 的情况：检查请求头 X-Requested-With 或 JSON/文本业务响应
+    var hdrs = Array.isArray(req && req.reqHeaders) ? req.reqHeaders : [];
+    for (var i = 0; i < hdrs.length; i++) {
+      if (String(hdrs[i].name || '').toLowerCase() === 'x-requested-with' &&
+          String(hdrs[i].value || '').toLowerCase() === 'xmlhttprequest') {
+        return true;
+      }
+    }
+    if (mime.indexOf('application/json') !== -1) return true;
+    if (method === 'POST' || method === 'PUT' || method === 'DELETE' || method === 'PATCH') {
+      // 排除纯表单导航页如果返回大段完整 HTML 且不含业务接口路径
+      if (mime.indexOf('text/html') !== -1 && String((req && req.respBody) || '').length > 5000 &&
+          /\/cas\/login/i.test(url)) {
+        return false;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function classifyScript(url, content) {
+    var cleanPath = pathnameOf(url);
+    var text = String(content || '');
+
+    for (var i = 0; i < VENDOR_PATTERNS.length; i++) {
+      if (VENDOR_PATTERNS[i].re.test(cleanPath)) {
+        return { keep: false, reason: 'vendor:' + VENDOR_PATTERNS[i].name };
+      }
+    }
+    if (/\/(?:static|assets|public|js)\/(?:jquery|bootstrap|common|plugins?|lib|libs|vendor|third|select2|jbox|layer|layui|My97DatePicker|ztree|easyui)\//i.test(cleanPath)) {
+      return { keep: false, reason: 'vendor:path_dir' };
+    }
+    if (VENDOR_HEADER_RE.test(text.slice(0, 1200))) {
+      return { keep: false, reason: 'vendor:header_signature' };
+    }
+    // 检测瑞数等高混淆超长单行脚本
+    if (text.indexOf('$_ts') !== -1 && text.indexOf('$_ts.nsd') !== -1) {
+      return { keep: false, reason: 'waf:ruishu_loader' };
+    }
+    var lines = text.split(/\r?\n/);
+    if (text.length > 200000 && lines.length < 15 && !BIZ_KEYWORDS_RE.test(text.slice(0, 8000))) {
+      return { keep: false, reason: 'vendor:minified_bundle' };
+    }
+    if (!text.trim()) {
+      return { keep: false, reason: 'empty_body' };
+    }
+    return { keep: true, reason: 'business' };
+  }
+
+  function normalizeApiPath(url) {
+    var p = pathnameOf(url);
+    // 剥离 ;jsessionid=...
+    p = p.replace(/;jsessionid=[^/?]+/gi, '');
+    // 把路径中明显纯数字长 ID / UUID 归一化为 {id}，避免接口聚类爆炸
+    p = p
+      .replace(/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\/|$)/gi, '/{uuid}')
+      .replace(/\/\d{6,}(?=\/|$)/g, '/{id}');
+    return p || '/';
+  }
+
+  return {
+    stripQuery: stripQuery,
+    pathnameOf: pathnameOf,
+    isStaticAsset: isStaticAsset,
+    isHeartbeat: isHeartbeat,
+    isLikelyApiRequest: isLikelyApiRequest,
+    classifyScript: classifyScript,
+    normalizeApiPath: normalizeApiPath,
+  };
+});
+
+</script>
+<!-- core/html_slimmer.js -->
+<script>
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.AiPackHtmlSlimmer = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  function foldLongTbody(html) {
+    return html.replace(/(<tbody\b[^>]*>)([\s\S]*?)(<\/tbody>)/gi, function (_, open, inner, close) {
+      var rows = inner.match(/<tr\b[\s\S]*?<\/tr>/gi);
+      if (!rows || rows.length <= 5) return open + inner + close;
+      var kept = rows.slice(0, 3).join('\n');
+      return open + '\n' + kept + '\n<!-- omitted ' + (rows.length - 3) + ' table rows -->\n' + close;
+    });
+  }
+
+  function foldLongSelect(html) {
+    return html.replace(/(<select\b[^>]*>)([\s\S]*?)(<\/select>)/gi, function (_, open, inner, close) {
+      var opts = inner.match(/<option\b[\s\S]*?<\/option>/gi);
+      if (!opts || opts.length <= 30) return open + inner + close;
+      var kept = [];
+      var seen = Object.create(null);
+      for (var i = 0; i < opts.length; i++) {
+        var keep = i < 10 || i === opts.length - 1 || /\bselected\b/i.test(opts[i]);
+        if (keep && !seen[i]) {
+          seen[i] = true;
+          kept.push(opts[i]);
+        }
+      }
+      var omitted = opts.length - kept.length;
+      return open + '\n' + kept.join('\n') + '\n<!-- omitted ' + omitted + ' options -->\n' + close;
+    });
+  }
+
+  function redactInputValues(html, redactor) {
+    return html.replace(/<input\b[^>]*>/gi, function (tag) {
+      var typeM = tag.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      var inputType = (typeM ? (typeM[1] || typeM[2] || typeM[3] || '') : 'text').toLowerCase();
+      if (inputType === 'button' || inputType === 'submit' || inputType === 'reset' || inputType === 'checkbox' || inputType === 'radio') {
+        return tag;
+      }
+      var nameM = tag.match(/\b(?:name|id)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      var keyHint = nameM ? (nameM[1] || nameM[2] || nameM[3] || '') : '';
+      return tag.replace(/\bvalue\s*=\s*(?:"([^"]*)"|'([^']*)')/i, function (full, v1, v2) {
+        var val = v1 !== undefined ? v1 : v2;
+        if (!val) return full;
+        if (inputType === 'password') {
+          return 'value="<CRED:len=' + val.length + '>"';
+        }
+        var clean = redactor ? String(redactor.redactValueByKey(keyHint || 'input_val', val)) : val;
+        return 'value="' + clean.replace(/"/g, '&quot;') + '"';
+      });
+    });
+  }
+
+  function extractInlineScripts(html) {
+    var out = [];
+    var re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+    var m;
+    var idx = 0;
+    while ((m = re.exec(String(html || ''))) !== null) {
+      var attrs = m[1] || '';
+      if (/\bsrc\s*=/i.test(attrs)) continue;
+      var code = (m[2] || '').trim();
+      if (code.length < 16) continue;
+      // 排除明显瑞数内联混淆块
+      if (code.indexOf('$_ts=') !== -1 || code.indexOf('$_ts.nsd') !== -1) continue;
+      idx += 1;
+      out.push({ index: idx, content: code });
+    }
+    return out;
+  }
+
+  function slimHtml(rawHtml, redactor, maxBytes) {
+    var limit = maxBytes || 80000;
+    var s = String(rawHtml || '');
+    if (!s) return { html: '', truncated: false };
+
+    // 1. 剥离 <script> / <style> / <svg> / HTML 注释
+    s = s
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<script\b[\s\S]*?<\/script>/gi, '')
+      .replace(/<style\b[\s\S]*?<\/style>/gi, '')
+      .replace(/<svg\b[\s\S]*?<\/svg>/gi, '<!-- svg omitted -->')
+      .replace(/\s+style\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
+      .replace(/\s+data-v-[a-z0-9]+(?:="[^"]*")?/gi, '')
+      .replace(/data:image\/[a-z0-9+.-]+;base64,[A-Za-z0-9+/=]+/gi, '<DATA_IMAGE_OMITTED>');
+
+    // 2. 折叠长表格与超长下拉框
+    s = foldLongTbody(s);
+    s = foldLongSelect(s);
+
+    // 3. 脱敏表单输入框值与正文 PII
+    if (redactor) {
+      s = redactInputValues(s, redactor);
+      s = redactor.redactText(s, 'html_body');
+    }
+
+    // 4. 压缩多余空白行
+    s = s.replace(/[ \t]+\r?\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+
+    // 5. 按标签边界软截断，避免破损 HTML
+    var truncated = false;
+    if (s.length > limit) {
+      truncated = true;
+      var cut = s.lastIndexOf('>', limit);
+      if (cut < limit * 0.5) cut = limit;
+      s = s.slice(0, cut + 1) + '\n<!-- TRUNCATED: original length ' + String(rawHtml || '').length + ' chars -->';
+    }
+
+    return { html: s, truncated: truncated };
+  }
+
+  return {
+    slimHtml: slimHtml,
+    extractInlineScripts: extractInlineScripts,
+  };
+});
+
+</script>
+<!-- core/zip_store.js -->
+<script>
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.AiPackZip = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var CRC_TABLE = (function () {
+    var tbl = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) {
+        c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      }
+      tbl[n] = c >>> 0;
+    }
+    return tbl;
+  })();
+
+  function crc32(bytes) {
+    var crc = 0xffffffff;
+    for (var i = 0; i < bytes.length; i++) {
+      crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function toUtf8Bytes(input) {
+    if (input instanceof Uint8Array) return input;
+    var str = String(input == null ? '' : input);
+    if (typeof TextEncoder !== 'undefined') {
+      return new TextEncoder().encode(str);
+    }
+    if (typeof Buffer !== 'undefined') {
+      return new Uint8Array(Buffer.from(str, 'utf8'));
+    }
+    throw new Error('当前环境缺少 TextEncoder/Buffer');
+  }
+
+  function dosDateTime(date) {
+    var d = date instanceof Date ? date : new Date();
+    var yr = Math.max(1980, d.getFullYear()) - 1980;
+    var dosTime = ((d.getHours() & 0x1f) << 11) | ((d.getMinutes() & 0x3f) << 5) | ((d.getSeconds() >> 1) & 0x1f);
+    var dosDate = ((yr & 0x7f) << 9) | (((d.getMonth() + 1) & 0x0f) << 5) | (d.getDate() & 0x1f);
+    return { dosTime: dosTime, dosDate: dosDate };
+  }
+
+  // 零依赖标准 ZIP（STORE 模式 + UTF-8 文件名标记 0x0800），兼容 Windows/Edge/Chrome/Python/7-Zip
+  function buildZip(filesMap, rootPrefix) {
+    var prefix = rootPrefix ? String(rootPrefix).replace(/\/+$/, '') + '/' : '';
+    var dt = dosDateTime(new Date());
+    var localParts = [];
+    var centralParts = [];
+    var offset = 0;
+    var count = 0;
+
+    filesMap.forEach(function (content, relPath) {
+      var nameStr = prefix + String(relPath).replace(/^\/+/, '').replace(/\\/g, '/');
+      var nameBytes = toUtf8Bytes(nameStr);
+      var dataBytes = toUtf8Bytes(content);
+      var crc = crc32(dataBytes);
+      var size = dataBytes.length;
+
+      // Local File Header (30 + nameLen)
+      var lh = new Uint8Array(30 + nameBytes.length);
+      var lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);      // version needed 2.0
+      lv.setUint16(6, 0x0800, true);  // UTF-8 filename flag
+      lv.setUint16(8, 0, true);       // compression: 0 (STORE)
+      lv.setUint16(10, dt.dosTime, true);
+      lv.setUint16(12, dt.dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, size, true);
+      lv.setUint32(22, size, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+
+      localParts.push(lh, dataBytes);
+
+      // Central Directory Header (46 + nameLen)
+      var ch = new Uint8Array(46 + nameBytes.length);
+      var cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, dt.dosTime, true);
+      cv.setUint16(14, dt.dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, size, true);
+      cv.setUint32(24, size, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+
+      centralParts.push(ch);
+      offset += lh.length + size;
+      count += 1;
+    });
+
+    var centralSize = 0;
+    for (var i = 0; i < centralParts.length; i++) centralSize += centralParts[i].length;
+
+    // End of Central Directory Record (22 bytes)
+    var eocd = new Uint8Array(22);
+    var ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, count, true);
+    ev.setUint16(10, count, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    var totalLen = offset + centralSize + 22;
+    var out = new Uint8Array(totalLen);
+    var pos = 0;
+    for (var l = 0; l < localParts.length; l++) {
+      out.set(localParts[l], pos);
+      pos += localParts[l].length;
+    }
+    for (var c = 0; c < centralParts.length; c++) {
+      out.set(centralParts[c], pos);
+      pos += centralParts[c].length;
+    }
+    out.set(eocd, pos);
+    return out;
+  }
+
+  return {
+    crc32: crc32,
+    buildZip: buildZip,
+  };
+});
+
+</script>
+<!-- core/compiler.js -->
+<script>
+(function (root, factory) {
+  'use strict';
+  var api = factory(
+    typeof module !== 'undefined' && module.exports ? require('./redactor.js') : root.AiPackRedactor,
+    typeof module !== 'undefined' && module.exports ? require('./filter.js') : root.AiPackFilter,
+    typeof module !== 'undefined' && module.exports ? require('./html_slimmer.js') : root.AiPackHtmlSlimmer
+  );
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.AiPackCompiler = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Redactor, Filter, Slimmer) {
+  'use strict';
+
+  var NOISE_HEADERS = {
+    'user-agent': 1, 'accept-language': 1, 'accept-encoding': 1, 'connection': 1,
+    'sec-ch-ua': 1, 'sec-ch-ua-mobile': 1, 'sec-ch-ua-platform': 1, 'sec-fetch-dest': 1,
+    'sec-fetch-mode': 1, 'sec-fetch-site': 1, 'sec-fetch-user': 1, 'upgrade-insecure-requests': 1,
+    'pragma': 1, 'cache-control': 1, 'content-length': 1, 'host': 1, 'origin': 1, 'dnt': 1,
+    'priority': 1, 'date': 1, 'server': 1, 'etag': 1, 'last-modified': 1, 'expires': 1,
+    'vary': 1, 'transfer-encoding': 1, 'keep-alive': 1, 'x-powered-by': 1,
+  };
+
+  function slugify(str, maxLen) {
+    var s = String(str || 'item')
+      .replace(/^https?:\/\/[^/]+/i, '')
+      .replace(/[?#].*$/, '')
+      .replace(/[^A-Za-z0-9._-]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    if (!s) s = 'index';
+    if (s.length > (maxLen || 72)) {
+      s = s.slice(s.length - (maxLen || 72));
+    }
+    return s;
+  }
+
+  function truncateString(str, headLen, tailLen) {
+    var s = String(str == null ? '' : str);
+    var h = headLen || 1500;
+    var t = tailLen || 200;
+    if (s.length <= h + t + 60) return s;
+    return s.slice(0, h) + '...<TRUNCATED:total=' + s.length + ' chars>...' + s.slice(s.length - t);
+  }
+
+  function shapeSig(val) {
+    if (val === null || val === undefined) return 'null';
+    if (typeof val !== 'object') return typeof val;
+    if (Array.isArray(val)) return 'arr:' + (val.length ? shapeSig(val[0]) : 'empty');
+    return Object.keys(val).sort().slice(0, 12).join(',');
+  }
+
+  function pruneValue(val, depth) {
+    var d = depth || 0;
+    if (val === null || val === undefined) return val;
+    if (typeof val === 'string') return truncateString(val, 1500, 200);
+    if (typeof val !== 'object') return val;
+    if (d > 6) return '<MAX_DEPTH>';
+
+    if (Array.isArray(val)) {
+      if (val.length <= 3) {
+        return val.map(function (x) { return pruneValue(x, d + 1); });
+      }
+      var kept = [pruneValue(val[0], d + 1), pruneValue(val[1], d + 1)];
+      var baseSig = shapeSig(val[0]);
+      var outlier = null;
+      for (var i = 2; i < val.length; i++) {
+        if (shapeSig(val[i]) !== baseSig) {
+          outlier = val[i];
+          break;
+        }
+      }
+      if (outlier) kept.push(pruneValue(outlier, d + 1));
+      kept.push({
+        __omitted_items__: val.length - kept.length,
+        __total_items__: val.length,
+      });
+      return kept;
+    }
+
+    var out = {};
+    var keys = Object.keys(val);
+    for (var k = 0; k < keys.length; k++) {
+      out[keys[k]] = pruneValue(val[keys[k]], d + 1);
+    }
+    return out;
+  }
+
+  function pickHeaders(redactedHeaders) {
+    var out = {};
+    for (var i = 0; i < (redactedHeaders || []).length; i++) {
+      var h = redactedHeaders[i];
+      var low = String(h.name || '').toLowerCase();
+      if (!low || NOISE_HEADERS[low]) continue;
+      if (low === 'cookie' || low === 'set-cookie') continue; // Cookie 键名放进 manifest，不重复刷屏
+      out[h.name] = h.value;
+    }
+    return out;
+  }
+
+  function extractQueryKeys(url) {
+    var qIdx = String(url || '').indexOf('?');
+    if (qIdx === -1) return [];
+    var q = String(url).slice(qIdx + 1).split('#')[0];
+    var keys = [];
+    var seen = Object.create(null);
+    q.split('&').forEach(function (pair) {
+      if (!pair) return;
+      var k = pair.split('=')[0];
+      try { k = decodeURIComponent(k); } catch (e) {}
+      if (k && !seen[k]) {
+        seen[k] = true;
+        keys.push(k);
+      }
+    });
+    return keys;
+  }
+
+  function extractHeaderValue(headers, targetLower) {
+    if (!Array.isArray(headers)) return '';
+    for (var i = 0; i < headers.length; i++) {
+      if (String(headers[i].name || '').toLowerCase() === targetLower) {
+        return String(headers[i].value || '');
+      }
+    }
+    return '';
+  }
+
+  function extractCookieNames(headers) {
+    var names = [];
+    var seen = Object.create(null);
+    (headers || []).forEach(function (h) {
+      var low = String(h.name || '').toLowerCase();
+      if (low !== 'cookie' && low !== 'set-cookie') return;
+      var val = String(h.value || '');
+      var segs = low === 'set-cookie' ? [val.split(';')[0]] : val.split(';');
+      segs.forEach(function (seg) {
+        var eq = seg.indexOf('=');
+        if (eq > 0) {
+          var k = seg.slice(0, eq).trim();
+          if (k && !seen[k]) {
+            seen[k] = true;
+            names.push(k);
+          }
+        }
+      });
+    });
+    return names;
+  }
+
+  function detectBizOutcome(status, respParsed) {
+    if (status >= 400 || status === 302) return 'http_' + status;
+    if (respParsed && respParsed.kind === 'json' && respParsed.value && typeof respParsed.value === 'object' && !Array.isArray(respParsed.value)) {
+      var v = respParsed.value;
+      var code = v.resCode || v.code || v.resultCode || v.status || '';
+      var msg = String(v.resMsg || v.resMess || v.errorMsg || v.message || '').slice(0, 24);
+      var comment = typeof v.comment === 'string' ? v.comment.slice(0, 20) : '';
+      return String(code) + '|' + comment + '|' + (code === 'B00001' || v.errorMsg ? 'err:' + msg : 'ok');
+    }
+    return 'http_' + status;
+  }
+
+  function pickDiverseSamples(samples, maxCount) {
+    var limit = maxCount || 3;
+    if (samples.length <= limit) return samples;
+
+    var chosen = [];
+    var usedIdx = Object.create(null);
+    function add(idx) {
+      if (idx < 0 || usedIdx[idx]) return;
+      usedIdx[idx] = true;
+      chosen.push(samples[idx]);
+    }
+
+    // 1. 典型成功样本
+    var okIdx = samples.findIndex(function (s) {
+      return s.status >= 200 && s.status < 300 && s._outcome.indexOf('err:') === -1;
+    });
+    add(okIdx !== -1 ? okIdx : 0);
+
+    // 2. 差异最大的业务错误或不同分支样本
+    var seenOutcomes = Object.create(null);
+    if (chosen[0]) seenOutcomes[chosen[0]._outcome] = true;
+    for (var i = 0; i < samples.length && chosen.length < limit; i++) {
+      if (!usedIdx[i] && !seenOutcomes[samples[i]._outcome]) {
+        seenOutcomes[samples[i]._outcome] = true;
+        add(i);
+      }
+    }
+
+    // 3. 若还有空位，补入请求/响应体最大的样本（通常为批量提交样本）
+    if (chosen.length < limit) {
+      var maxIdx = -1;
+      var maxScore = -1;
+      for (var j = 0; j < samples.length; j++) {
+        if (usedIdx[j]) continue;
+        if (samples[j]._sizeScore > maxScore) {
+          maxScore = samples[j]._sizeScore;
+          maxIdx = j;
+        }
+      }
+      add(maxIdx);
+    }
+
+    return chosen;
+  }
+
+  function stripInternalSampleFields(sample) {
+    return {
+      status: sample.status,
+      url: sample.url,
+      request_headers: sample.request_headers,
+      request_params: sample.request_params,
+      request_body: sample.request_body,
+      response_headers: sample.response_headers,
+      response_body: sample.response_body,
+    };
+  }
+
+  function scrubInlineScriptUserLiterals(code, redactor, isInline) {
+    // 清理脚本内由服务端模板注入的个人信息字面量，不破坏正常代码逻辑
+    var out = String(code || '').replace(
+      /(\b(?:currentUser|userName|staffName|dlvPersonName|loginUser|operatorName|nameCn)\s*[:=]\s*["'])([^"']{2,40})(["'])/gi,
+      function (_, p1, val, p3) {
+        return p1 + redactor.maskPerson(val) + p3;
+      }
+    );
+    // 内联 <script>（JSP/服务端渲染）常含页面防泄密水印（如 text: '7100xxx_2026-11-26'）或注入工号，仅清洗引号内的字面量
+    if (isInline) {
+      out = out.replace(/(["'])([^"'\r\n]{6,80})\1/g, function (full, q, inner) {
+        if (/\d{11,16}/.test(inner) || /[\u4e00-\u9fa5]{2,4}-[\d*]{6,20}/.test(inner)) {
+          var cleaned = inner
+            .replace(/(\d{11,16})(_\d{4}-\d{2}-\d{2})/g, function (_, id, dt) {
+              return redactor.maskStaffId(id) + dt;
+            });
+          cleaned = redactor.redactText(cleaned, 'inline_script');
+          return q + cleaned + q;
+        }
+        return full;
+      });
+    }
+    return out;
+  }
+
+  function compileAiPack(normalizedCapture, options) {
+    var cap = normalizedCapture || {};
+    var opts = options || {};
+    var maxPageBytes = opts.maxPageBytes || 80000;
+    var maxTotalPagesBytes = opts.maxTotalPagesBytes || 300000;
+    var maxScriptBytes = opts.maxScriptBytes || 150000;
+    var maxTotalScriptsBytes = opts.maxTotalScriptsBytes || 800000;
+
+    var redactor = Redactor.createSessionRedactor();
+    var files = new Map();
+    var missing = Array.isArray(cap.missing) ? cap.missing.slice() : [];
+
+    var originsSet = Object.create(null);
+    var ctxPrefixSet = Object.create(null);
+    var cookieNamesSet = Object.create(null);
+    var wafCookieSet = Object.create(null);
+    var wafQueryParamsSet = Object.create(null);
+    var challengeStatuses = Object.create(null);
+    var casDetected = false;
+    var loginRedirectPatterns = Object.create(null);
+    var ruishuDetected = !!(cap.wafHints && cap.wafHints.ruishuDetected);
+
+    var requests = Array.isArray(cap.requests) ? cap.requests : [];
+    var endpointMap = Object.create(null);
+    var endpointOrder = [];
+    var flowEvents = [];
+    var seq = 0;
+
+    // 1. 扫描所有请求：提取环境画像 + 聚类业务接口契约
+    for (var i = 0; i < requests.length; i++) {
+      var req = requests[i];
+      var url = String(req.url || '');
+      try {
+        var uObj = new URL(url);
+        originsSet[uObj.origin] = true;
+        var segs = uObj.pathname.split('/').filter(Boolean);
+        if (segs.length >= 2) {
+          ctxPrefixSet['/' + segs[0] + '/' + segs[1]] = true;
+        }
+      } catch (e) {}
+
+      // 收集 Cookie 键名（仅键名，不含值）
+      extractCookieNames(req.reqHeaders).concat(extractCookieNames(req.respHeaders)).forEach(function (ck) {
+        cookieNamesSet[ck] = true;
+        if (/^(FSSBB|NfBCSins|4O8|c93l5)/i.test(ck)) {
+          wafCookieSet[ck] = true;
+          ruishuDetected = true;
+        }
+      });
+
+      // 检测 CAS 与 WAF 特征
+      if (/\/cas\/login/i.test(url) || /[?&]ticket=ST-/i.test(url)) {
+        casDetected = true;
+      }
+      var locHdr = extractHeaderValue(req.respHeaders, 'location');
+      if (locHdr && /login|cas/i.test(locHdr)) {
+        casDetected = true;
+        loginRedirectPatterns[Filter.pathnameOf(locHdr)] = true;
+      }
+      if (req.status === 412 || req.status === 202) {
+        challengeStatuses[String(req.status)] = (challengeStatuses[String(req.status)] || 0) + 1;
+        ruishuDetected = true;
+      }
+      var qKeys = extractQueryKeys(url);
+      qKeys.forEach(function (qk) {
+        // 识别瑞数常见 6~10 位混合大小写随机查询参数（如 c93l5Fya）
+        if (/^[A-Za-z0-9]{6,10}$/.test(qk) && /[a-z]/.test(qk) && /[A-Z]/.test(qk) && /\d/.test(qk)) {
+          wafQueryParamsSet[qk] = true;
+          ruishuDetected = true;
+        }
+      });
+
+      if (!Filter.isLikelyApiRequest(req)) continue;
+
+      var method = String(req.method || 'GET').toUpperCase();
+      var normPath = Filter.normalizeApiPath(url);
+      var epKey = method + ' ' + normPath;
+      if (!endpointMap[epKey]) {
+        endpointMap[epKey] = {
+          endpoint_id: 'EP_' + String(endpointOrder.length + 1).padStart(2, '0'),
+          method: method,
+          path: normPath,
+          sample_count: 0,
+          statuses: {},
+          request_content_types: Object.create(null),
+          query_keys: Object.create(null),
+          observed_req_keys: Object.create(null),
+          observed_resp_keys: Object.create(null),
+          _samples: [],
+        };
+        endpointOrder.push(epKey);
+      }
+
+      var ep = endpointMap[epKey];
+      ep.sample_count += 1;
+      var stKey = String(req.status || 0);
+      ep.statuses[stKey] = (ep.statuses[stKey] || 0) + 1;
+
+      var reqCt = extractHeaderValue(req.reqHeaders, 'content-type') || req.reqMimeType || '';
+      var respCt = extractHeaderValue(req.respHeaders, 'content-type') || req.respMimeType || '';
+      if (reqCt) ep.request_content_types[reqCt.split(';')[0].trim()] = true;
+      qKeys.forEach(function (k) { ep.query_keys[k] = true; });
+
+      var redReqHeaders = redactor.redactHeaders(req.reqHeaders || []);
+      var redRespHeaders = redactor.redactHeaders(req.respHeaders || []);
+      var redReqBody = redactor.redactBody(req.reqBody, reqCt);
+      var redRespBody = redactor.redactBody(req.respBody, respCt);
+
+      if (redReqBody.kind === 'form' && redReqBody.params) {
+        Object.keys(redReqBody.params).forEach(function (k) { ep.observed_req_keys[k] = true; });
+      } else if (redReqBody.kind === 'json' && redReqBody.value && typeof redReqBody.value === 'object' && !Array.isArray(redReqBody.value)) {
+        Object.keys(redReqBody.value).forEach(function (k) { ep.observed_req_keys[k] = true; });
+      }
+      if (redRespBody.kind === 'json' && redRespBody.value && typeof redRespBody.value === 'object' && !Array.isArray(redRespBody.value)) {
+        Object.keys(redRespBody.value).forEach(function (k) { ep.observed_resp_keys[k] = true; });
+      }
+
+      if (!req.respBody && req.status === 200) {
+        missing.push({ kind: 'empty_api_response', url: redactor.redactUrl(url), reason: 'HTTP 200 但响应正文为空或未被捕获' });
+      }
+
+      var prunedReqParams = redReqBody.kind === 'form' ? pruneValue(redReqBody.params, 0) : undefined;
+      var prunedReqBody = redReqBody.kind === 'form' ? undefined : pruneValue(redReqBody.value, 0);
+      var prunedRespBody = pruneValue(redRespBody.value, 0);
+
+      ep._samples.push({
+        status: req.status || 0,
+        url: redactor.redactUrl(url),
+        request_headers: pickHeaders(redReqHeaders),
+        request_params: prunedReqParams,
+        request_body: prunedReqBody,
+        response_headers: pickHeaders(redRespHeaders),
+        response_body: prunedRespBody,
+        _outcome: detectBizOutcome(req.status || 0, redRespBody),
+        _sizeScore: String(req.reqBody || '').length + String(req.respBody || '').length,
+      });
+
+      seq += 1;
+      flowEvents.push({
+        seq: seq,
+        t_ms: req.tsMs || 0,
+        kind: 'api_call',
+        endpoint_id: ep.endpoint_id,
+        method: method,
+        path: normPath,
+        status: req.status || 0,
+        referer: req.frameUrl ? Filter.pathnameOf(req.frameUrl) : '',
+      });
+    }
+
+    // 合并用户交互事件（Phase 2 录制器提供）
+    var rawEvents = Array.isArray(cap.events) ? cap.events : [];
+    for (var evi = 0; evi < rawEvents.length; evi++) {
+      var ev = rawEvents[evi];
+      seq += 1;
+      flowEvents.push({
+        seq: seq,
+        t_ms: ev.tsMs || 0,
+        kind: ev.kind || 'event',
+        frame_path: ev.frameUrl ? Filter.pathnameOf(ev.frameUrl) : '',
+        target: ev.target || undefined,
+        value_shape: ev.valueShape || undefined,
+        dialog_text: ev.dialogText ? redactor.redactText(ev.dialogText) : undefined,
+      });
+    }
+    flowEvents.sort(function (a, b) { return (a.t_ms || 0) - (b.t_ms || 0) || a.seq - b.seq; });
+
+    // 生成 01-API-CONTRACTS.json
+    var apiContracts = endpointOrder.map(function (epKey) {
+      var ep = endpointMap[epKey];
+      var picked = pickDiverseSamples(ep._samples, 3).map(stripInternalSampleFields);
+      return {
+        endpoint_id: ep.endpoint_id,
+        method: ep.method,
+        path: ep.path,
+        sample_count: ep.sample_count,
+        statuses: ep.statuses,
+        request_content_types: Object.keys(ep.request_content_types),
+        query_keys: Object.keys(ep.query_keys),
+        observed_req_keys: Object.keys(ep.observed_req_keys),
+        observed_resp_keys: Object.keys(ep.observed_resp_keys),
+        samples: picked,
+      };
+    });
+    files.set('01-API-CONTRACTS.json', JSON.stringify(apiContracts, null, 2));
+
+    // 生成 02-USER-FLOW.jsonl（控制在 <= 50 KB）
+    var flowLines = [];
+    var flowBytes = 0;
+    for (var fi = 0; fi < flowEvents.length; fi++) {
+      var line = JSON.stringify(flowEvents[fi]);
+      if (flowBytes + line.length > 48000) {
+        missing.push({
+          kind: 'user_flow_truncated',
+          url: '02-USER-FLOW.jsonl',
+          reason: '时间线事件超过 48 KB 预算，省略后续 ' + (flowEvents.length - fi) + ' 条事件',
+        });
+        break;
+      }
+      flowLines.push(line);
+      flowBytes += line.length + 1;
+    }
+    files.set('02-USER-FLOW.jsonl', flowLines.join('\n') + (flowLines.length ? '\n' : ''));
+
+    // 2. 处理页面 HTML（03-PAGES/*.slim.html）与内联脚本提取
+    var docByPath = Object.create(null);
+    var frameTopology = [];
+    var rawDocs = Array.isArray(cap.documents) ? cap.documents : [];
+    for (var di = 0; di < rawDocs.length; di++) {
+      var doc = rawDocs[di];
+      if (!doc || !doc.url) continue;
+      var dPath = Filter.pathnameOf(doc.url);
+      frameTopology.push({
+        path: dPath,
+        parent_path: doc.parentUrl ? Filter.pathnameOf(doc.parentUrl) : null,
+        is_iframe: !!doc.isIframe,
+        same_origin: doc.sameOrigin !== false,
+        source: doc.source || 'har',
+      });
+      if (!doc.html || !doc.html.trim()) continue;
+      // 同路径优先保留更新/更完整的 DOM 快照（dom_dump 优于仅含空壳的 HAR 初始 HTML）
+      var prev = docByPath[dPath];
+      if (!prev || doc.source === 'dom_dump' || doc.html.length > prev.html.length) {
+        docByPath[dPath] = doc;
+      }
+    }
+
+    var extractedInlineScripts = [];
+    var pageTotalBytes = 0;
+    var pagePaths = Object.keys(docByPath).sort();
+    for (var pi = 0; pi < pagePaths.length; pi++) {
+      var pKey = pagePaths[pi];
+      var dObj = docByPath[pKey];
+      if (dObj.html.indexOf('$_ts') !== -1) ruishuDetected = true;
+
+      // 提取内联业务脚本
+      var inlines = Slimmer.extractInlineScripts(dObj.html);
+      for (var ii = 0; ii < inlines.length; ii++) {
+        extractedInlineScripts.push({
+          url: dObj.url + '#inline-' + inlines[ii].index,
+          parentUrl: dObj.url,
+          content: inlines[ii].content,
+          inline: true,
+          source: dObj.source || 'page_inline',
+        });
+      }
+
+      var slimRes = Slimmer.slimHtml(dObj.html, redactor, maxPageBytes);
+      var headerNote =
+        '<!-- source=' + (dObj.source || 'har') +
+        ' path=' + pKey +
+        (dObj.parentUrl ? ' parent=' + Filter.pathnameOf(dObj.parentUrl) : '') +
+        ' -->\n';
+      var finalHtml = headerNote + slimRes.html;
+      if (pageTotalBytes + finalHtml.length > maxTotalPagesBytes) {
+        missing.push({ kind: 'page_budget_exceeded', url: pKey, reason: '超出 03-PAGES 总预算 (' + maxTotalPagesBytes + 'B)' });
+        continue;
+      }
+      if (slimRes.truncated) {
+        missing.push({ kind: 'page_truncated', url: pKey, reason: '单页 HTML 超过 ' + maxPageBytes + 'B，已按标签边界裁剪' });
+      }
+      var pageFile = '03-PAGES/' + slugify(pKey, 64) + '.slim.html';
+      files.set(pageFile, finalHtml);
+      pageTotalBytes += finalHtml.length;
+    }
+
+    // 3. 处理业务 JS 源码（04-BIZ-SCRIPTS/）
+    var scriptByPath = Object.create(null);
+    var allScripts = (Array.isArray(cap.scripts) ? cap.scripts : []).concat(extractedInlineScripts);
+    for (var si = 0; si < allScripts.length; si++) {
+      var sc = allScripts[si];
+      if (!sc || !sc.url) continue;
+      var scKey = sc.inline ? sc.url : Filter.pathnameOf(sc.url);
+      var existing = scriptByPath[scKey];
+      if (!existing || (sc.content && sc.content.length > String(existing.content || '').length)) {
+        scriptByPath[scKey] = sc;
+      }
+    }
+
+    var scriptIndex = { kept: [], skipped: [] };
+    var scriptTotalBytes = 0;
+    var usedScriptNames = Object.create(null);
+    var scKeys = Object.keys(scriptByPath).sort();
+    for (var sk = 0; sk < scKeys.length; sk++) {
+      var key = scKeys[sk];
+      var item = scriptByPath[key];
+      var cls = Filter.classifyScript(item.url, item.content);
+      if (!cls.keep) {
+        scriptIndex.skipped.push({
+          path: key,
+          bytes: String(item.content || '').length,
+          reason: cls.reason,
+        });
+        continue;
+      }
+      var cleanCode = scrubInlineScriptUserLiterals(item.content, redactor, !!item.inline);
+      var truncatedScript = false;
+      if (cleanCode.length > maxScriptBytes) {
+        truncatedScript = true;
+        cleanCode = cleanCode.slice(0, maxScriptBytes) + '\n/* TRUNCATED: original ' + item.content.length + ' chars */\n';
+        missing.push({ kind: 'script_truncated', url: key, reason: '单文件 JS 超过 ' + maxScriptBytes + 'B' });
+      }
+      if (scriptTotalBytes + cleanCode.length > maxTotalScriptsBytes) {
+        scriptIndex.skipped.push({ path: key, bytes: cleanCode.length, reason: 'budget_exceeded' });
+        missing.push({ kind: 'script_budget_exceeded', url: key, reason: '超出 04-BIZ-SCRIPTS 总预算' });
+        continue;
+      }
+      var baseName = slugify(key, 64);
+      if (baseName.slice(-3) !== '.js') baseName += '.js';
+      var uniqueName = baseName;
+      var suffixN = 2;
+      while (usedScriptNames[uniqueName]) {
+        uniqueName = baseName.replace(/\.js$/, '_' + suffixN + '.js');
+        suffixN += 1;
+      }
+      usedScriptNames[uniqueName] = true;
+      var outPath = '04-BIZ-SCRIPTS/' + uniqueName;
+      files.set(outPath, cleanCode);
+      scriptTotalBytes += cleanCode.length;
+      scriptIndex.kept.push({
+        file: uniqueName,
+        original_path: key,
+        bytes: cleanCode.length,
+        inline: !!item.inline,
+        truncated: truncatedScript,
+        source: item.source || 'har',
+      });
+    }
+    files.set('04-BIZ-SCRIPTS/_INDEX.json', JSON.stringify(scriptIndex, null, 2));
+
+    // 4. 运行独立硬门禁复检并写入 00-MANIFEST.json
+    var audit = Redactor.auditFiles(files);
+    var manifest = {
+      schema_version: 'ai-pack/1.0',
+      captured_at: cap.capturedAt || new Date().toISOString(),
+      capture_mode: cap.captureMode || 'har',
+      origins: Object.keys(originsSet),
+      ctx_prefixes: Object.keys(ctxPrefixSet).slice(0, 12),
+      auth_profile: {
+        cas_detected: casDetected,
+        login_redirect_patterns: Object.keys(loginRedirectPatterns),
+        cookie_names: Object.keys(cookieNamesSet),
+      },
+      waf_profile: {
+        ruishu_detected: ruishuDetected,
+        xhr_hooked: !!(cap.wafHints && cap.wafHints.xhrHooked),
+        waf_cookie_names: Object.keys(wafCookieSet),
+        waf_query_params: Object.keys(wafQueryParamsSet),
+        challenge_statuses: challengeStatuses,
+      },
+      frame_topology: frameTopology,
+      stats: {
+        raw_requests: requests.length,
+        api_endpoints: apiContracts.length,
+        user_flow_events: flowLines.length,
+        pages_kept: pagePaths.length,
+        biz_scripts_kept: scriptIndex.kept.length,
+        scripts_filtered_out: scriptIndex.skipped.length,
+      },
+      missing: missing.slice(0, 80),
+      redaction_audit: {
+        passed: audit.passed,
+        blocker_count: audit.blockers.length,
+        counts: redactor.getStats(),
+        script_secret_warnings: audit.scriptWarnings,
+      },
+    };
+    files.set('00-MANIFEST.json', JSON.stringify(manifest, null, 2));
+
+    var totalBytes = 0;
+    files.forEach(function (v) { totalBytes += typeof v === 'string' ? v.length : v.byteLength; });
+
+    return {
+      files: files,
+      manifest: manifest,
+      audit: audit,
+      totalBytes: totalBytes,
+    };
+  }
+
+  return {
+    compileAiPack: compileAiPack,
+    pruneValue: pruneValue,
+  };
+});
+
+</script>
+<!-- phase1-har/har_adapter.js -->
+<script>
+(function (root, factory) {
+  'use strict';
+  var api = factory(
+    typeof module !== 'undefined' && module.exports ? require('../core/filter.js') : root.AiPackFilter
+  );
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.AiPackHarAdapter = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Filter) {
+  'use strict';
+
+  function decodeBase64ToUtf8(b64) {
+    try {
+      if (typeof Buffer !== 'undefined') {
+        return Buffer.from(b64, 'base64').toString('utf8');
+      }
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function getHeader(list, lowName) {
+    if (!Array.isArray(list)) return '';
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].name || '').toLowerCase() === lowName) {
+        return String(list[i].value || '');
+      }
+    }
+    return '';
+  }
+
+  function decodeHarContent(contentObj) {
+    if (!contentObj || !contentObj.text) return '';
+    if (contentObj.encoding === 'base64') {
+      var mime = String(contentObj.mimeType || '').toLowerCase();
+      if (/^(image|font|audio|video)\/|octet-stream|pdf|zip/.test(mime)) return '';
+      return decodeBase64ToUtf8(contentObj.text);
+    }
+    return String(contentObj.text);
+  }
+
+  function parseHarToNormalized(harObj, domDumps) {
+    var entries = (harObj && harObj.log && Array.isArray(harObj.log.entries)) ? harObj.log.entries : [];
+    var requests = [];
+    var documents = [];
+    var scripts = [];
+    var missing = [];
+    var wafHints = { ruishuDetected: false, xhrHooked: false };
+
+    var t0 = entries.length && entries[0].startedDateTime
+      ? Date.parse(entries[0].startedDateTime) || 0
+      : 0;
+
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      if (!e || !e.request || !e.response) continue;
+      var req = e.request;
+      var resp = e.response;
+      var url = String(req.url || '');
+      if (!/^https?:\/\//i.test(url)) continue;
+
+      var reqHeaders = Array.isArray(req.headers) ? req.headers : [];
+      var respHeaders = Array.isArray(resp.headers) ? resp.headers : [];
+      var resourceType = String(e._resourceType || '').toLowerCase();
+      var respContent = resp.content || {};
+      var respMime = String(respContent.mimeType || getHeader(respHeaders, 'content-type') || '');
+      var reqPost = req.postData || {};
+      var reqMime = String(reqPost.mimeType || getHeader(reqHeaders, 'content-type') || '');
+      var reqBody = reqPost.text || '';
+      if (!reqBody && Array.isArray(reqPost.params) && reqPost.params.length > 0) {
+        reqBody = reqPost.params
+          .map(function (p) { return encodeURIComponent(p.name || '') + '=' + encodeURIComponent(p.value || ''); })
+          .join('&');
+      }
+      var respBody = decodeHarContent(respContent);
+      var status = Number(resp.status || 0);
+      var tsMs = e.startedDateTime ? Math.max(0, (Date.parse(e.startedDateTime) || t0) - t0) : i * 10;
+      var referer = getHeader(reqHeaders, 'referer');
+
+      requests.push({
+        id: 'req_' + (i + 1),
+        tsMs: tsMs,
+        method: String(req.method || 'GET').toUpperCase(),
+        url: url,
+        resourceType: resourceType,
+        reqHeaders: reqHeaders,
+        reqMimeType: reqMime,
+        reqBody: reqBody,
+        status: status,
+        respHeaders: respHeaders,
+        respMimeType: respMime,
+        respBody: respBody,
+        frameUrl: referer,
+      });
+
+      var lowMime = respMime.toLowerCase();
+      var cleanPath = Filter.stripQuery(url);
+
+      // 收集 HTML 文档
+      if ((resourceType === 'document' || lowMime.indexOf('text/html') !== -1) && status >= 200 && status < 300) {
+        if (respBody.trim()) {
+          documents.push({
+            url: url,
+            parentUrl: referer && Filter.pathnameOf(referer) !== Filter.pathnameOf(url) ? referer : null,
+            isIframe: !!(referer && Filter.pathnameOf(referer) !== Filter.pathnameOf(url)),
+            sameOrigin: true,
+            html: respBody,
+            source: 'har',
+          });
+        } else {
+          missing.push({ kind: 'har_empty_html', url: Filter.pathnameOf(url), reason: 'HAR 中该 HTML 正文为空（建议配合 dom_snap_snippet 补采）' });
+        }
+      }
+
+      // 收集 JS 脚本
+      if (resourceType === 'script' || lowMime.indexOf('javascript') !== -1 || /\.js$/i.test(cleanPath)) {
+        if (respBody.trim()) {
+          scripts.push({
+            url: url,
+            parentUrl: referer || '',
+            content: respBody,
+            inline: false,
+            source: 'har',
+          });
+        } else if (status === 304 || status === 200) {
+          var cls = Filter.classifyScript(url, '/* empty */');
+          if (cls.keep) {
+            missing.push({
+              kind: 'har_empty_script',
+              url: Filter.pathnameOf(url),
+              reason: 'HTTP ' + status + ' 命中缓存导致 HAR 中 JS 正文为空（请勾选停用缓存或用 dom_snap_snippet 补采）',
+            });
+          }
+        }
+      }
+    }
+
+    // 合并可选的一个或多个 dom_dump.json（补齐同源 iframe HTML、强缓存业务 JS 及 WAF XHR Hook 检测）
+    var dumps = Array.isArray(domDumps) ? domDumps : (domDumps ? [domDumps] : []);
+    for (var d = 0; d < dumps.length; d++) {
+      var dump = dumps[d];
+      if (!dump || typeof dump !== 'object') continue;
+      if (dump.wafHints) {
+        if (dump.wafHints.xhrHooked) wafHints.xhrHooked = true;
+        if (dump.wafHints.ruishuDetected) wafHints.ruishuDetected = true;
+      }
+      if (Array.isArray(dump.documents)) {
+        dump.documents.forEach(function (doc) {
+          if (doc && doc.url && doc.html) {
+            documents.push({
+              url: doc.url,
+              parentUrl: doc.parentUrl || null,
+              isIframe: !!doc.isIframe,
+              sameOrigin: doc.sameOrigin !== false,
+              html: doc.html,
+              source: 'dom_dump',
+            });
+          }
+        });
+      }
+      if (Array.isArray(dump.scripts)) {
+        dump.scripts.forEach(function (sc) {
+          if (sc && sc.url && sc.content) {
+            scripts.push({
+              url: sc.url,
+              parentUrl: sc.parentUrl || '',
+              content: sc.content,
+              inline: !!sc.inline,
+              source: 'dom_dump',
+            });
+          }
+        });
+      }
+    }
+
+    return {
+      captureMode: dumps.length > 0 ? 'har+dom_dump' : 'har',
+      capturedAt: (harObj && harObj.log && harObj.log.pages && harObj.log.pages[0] && harObj.log.pages[0].startedDateTime) || new Date().toISOString(),
+      requests: requests,
+      documents: documents,
+      scripts: scripts,
+      events: [],
+      missing: missing,
+      wafHints: wafHints,
+    };
+  }
+
+  return {
+    parseHarToNormalized: parseHarToNormalized,
+  };
+});
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var DOM_SNAP_SNIPPET = "// 内网页面与同源 iframe 补采片段（兼容 Win10/Win11 的 Edge 与 Chrome F12 控制台）\n// 用途：补齐 HAR 中因 304 缓存缺失的业务 JS，以及嵌套 iframe 的运行态 HTML 和 WAF XHR Hook 检测。\n(async function () {\n  'use strict';\n  var VENDOR_RE = /(jquery|bootstrap|vue|react|element|antd|echarts|lodash|moment|axios|layui|layer|select2|jbox|ztree|easyui|datatables|My97DatePicker|chunk-vendors|polyfill)/i;\n  var documents = [];\n  var scripts = [];\n  var seenDocs = Object.create(null);\n  var seenScripts = Object.create(null);\n  var xhrHooked = false;\n  var ruishuDetected = false;\n\n  function checkWaf(win) {\n    try {\n      var fnStr = Function.prototype.toString.call(win.XMLHttpRequest.prototype.open);\n      if (fnStr.indexOf('[native code]') === -1) xhrHooked = true;\n    } catch (e) {}\n    try {\n      if (win.$_ts || (win.document && win.document.cookie && /FSSBB|NfBCSins/i.test(win.document.cookie))) {\n        ruishuDetected = true;\n      }\n    } catch (e) {}\n  }\n\n  async function fetchScriptText(win, src) {\n    try {\n      var resp = await win.fetch(src, { credentials: 'include', cache: 'force-cache' });\n      if (resp && resp.ok) return await resp.text();\n    } catch (e) {}\n    return '';\n  }\n\n  async function walkWindow(win, parentUrl, depth) {\n    if (!win || depth > 3) return;\n    var url = '';\n    try { url = String(win.location.href || ''); } catch (e) { return; }\n    if (!/^https?:\\/\\//i.test(url) || seenDocs[url]) return;\n    seenDocs[url] = true;\n\n    checkWaf(win);\n    var doc = win.document;\n    if (doc && doc.documentElement) {\n      documents.push({\n        url: url,\n        parentUrl: parentUrl || null,\n        isIframe: depth > 0,\n        sameOrigin: true,\n        html: doc.documentElement.outerHTML,\n      });\n\n      var scNodes = doc.querySelectorAll('script[src]');\n      for (var i = 0; i < scNodes.length; i++) {\n        var src = scNodes[i].src;\n        if (!src || seenScripts[src]) continue;\n        try {\n          if (new URL(src).origin !== win.location.origin) continue;\n        } catch (e) { continue; }\n        if (VENDOR_RE.test(src)) continue;\n        seenScripts[src] = true;\n        var text = await fetchScriptText(win, src);\n        if (text) {\n          scripts.push({ url: src, parentUrl: url, content: text, inline: false });\n        }\n      }\n\n      var frames = doc.querySelectorAll('iframe, frame');\n      for (var f = 0; f < frames.length; f++) {\n        try {\n          if (frames[f].contentWindow) {\n            await walkWindow(frames[f].contentWindow, url, depth + 1);\n          }\n        } catch (e) {}\n      }\n    }\n  }\n\n  console.log('[ai-pack 补采] 正在扫描顶层页面、同源 iframe 与缓存业务脚本...');\n  await walkWindow(window, null, 0);\n\n  var payload = {\n    schema: 'ai-pack-dom-dump/1.0',\n    capturedAt: new Date().toISOString(),\n    topUrl: String(location.href || ''),\n    wafHints: { xhrHooked: xhrHooked, ruishuDetected: ruishuDetected },\n    documents: documents,\n    scripts: scripts,\n  };\n\n  var host = (location.hostname || 'intranet').replace(/[^A-Za-z0-9.-]/g, '_');\n  var d = new Date();\n  var ts = '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') +\n    '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');\n  var blob = new Blob([JSON.stringify(payload)], { type: 'application/json;charset=utf-8' });\n  var a = document.createElement('a');\n  a.href = URL.createObjectURL(blob);\n  a.download = 'dom_dump_' + host + '_' + ts + '.json';\n  document.body.appendChild(a);\n  a.click();\n  setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(a.href); }, 500);\n  console.log('[ai-pack 补采] 完成！已下载 ' + a.download + '（页面/iframe: ' + documents.length + '，业务JS: ' + scripts.length + '，WAF-XHR-Hook: ' + xhrHooked + '）。请连同 HAR 拖入 har2aipack.html 脱敏打包。');\n})();\n";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var loadedHar = null;
+  var loadedHarName = '';
+  var loadedDoms = [];
+  var lastCompiled = null;
+  var currentTab = 'manifest';
+
+  function formatKB(bytes) {
+    return (bytes / 1024).toFixed(1) + ' KB';
+  }
+
+  function renderChips() {
+    var box = $('file-chips');
+    box.innerHTML = '';
+    if (loadedHarName) {
+      var c = document.createElement('span');
+      c.className = 'chip';
+      c.textContent = 'HAR: ' + loadedHarName;
+      box.appendChild(c);
+    }
+    loadedDoms.forEach(function (d) {
+      var c2 = document.createElement('span');
+      c2.className = 'chip chip-dom';
+      c2.textContent = 'DOM补采: ' + d.name;
+      box.appendChild(c2);
+    });
+    $('btn-run').disabled = !loadedHar && loadedDoms.length === 0;
+  }
+
+  function handleFiles(fileList) {
+    var arr = Array.prototype.slice.call(fileList || []);
+    if (!arr.length) return;
+    $('status-text').textContent = '正在读取文件...';
+    var pending = arr.length;
+    arr.forEach(function (file) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var obj = JSON.parse(String(reader.result || '{}'));
+          if (obj && obj.log && Array.isArray(obj.log.entries)) {
+            loadedHar = obj;
+            loadedHarName = file.name + ' (' + obj.log.entries.length + ' 条记录)';
+          } else if (obj && (obj.schema === 'ai-pack-dom-dump/1.0' || Array.isArray(obj.documents))) {
+            loadedDoms.push({ name: file.name, data: obj });
+          } else {
+            alert('无法识别的文件格式：' + file.name + '（请导入 Edge/Chrome 导出的 .har 或 dom_dump.json）');
+          }
+        } catch (err) {
+          alert('解析 JSON 失败：' + file.name + '\n' + err.message);
+        }
+        pending -= 1;
+        if (pending === 0) {
+          renderChips();
+          $('status-text').textContent = '文件已就绪，点击「开始脱敏清洗与编译」';
+          if (loadedHar) runCompile();
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+  }
+
+  function renderResult() {
+    if (!lastCompiled) return;
+    $('result-card').classList.remove('hidden');
+    var m = lastCompiled.manifest;
+    var audit = lastCompiled.audit;
+
+    $('k-apis').textContent = String(m.stats.api_endpoints);
+    $('k-js').textContent = String(m.stats.biz_scripts_kept);
+    $('k-pages').textContent = String(m.stats.pages_kept);
+    $('k-skipjs').textContent = String(m.stats.scripts_filtered_out);
+    var totalRed = 0;
+    Object.keys(m.redaction_audit.counts || {}).forEach(function (k) { totalRed += m.redaction_audit.counts[k] || 0; });
+    $('k-redacted').textContent = String(totalRed);
+    $('k-size').textContent = formatKB(lastCompiled.totalBytes);
+
+    var badges = $('env-badges');
+    badges.innerHTML = '';
+    function addBadge(text, warn) {
+      var sp = document.createElement('span');
+      sp.className = 'badge' + (warn ? ' badge-warn' : '');
+      sp.textContent = text;
+      badges.appendChild(sp);
+    }
+    addBadge('模式: ' + m.capture_mode, false);
+    if (m.origins.length) addBadge('站点: ' + m.origins.join(', '), false);
+    if (m.waf_profile.ruishu_detected) addBadge('检测到瑞数 WAF 特征', true);
+    if (m.waf_profile.xhr_hooked) addBadge('检测到 XHR Hook', true);
+    if (m.auth_profile.cas_detected) addBadge('检测到 CAS 认证重定向', false);
+    if (m.missing.length) addBadge('缺失/裁剪提示: ' + m.missing.length + ' 条', true);
+
+    var gate = $('gate-box');
+    if (audit.passed) {
+      gate.className = 'gate gate-ok';
+      gate.textContent = '安全门禁通过（0 项高危明文残留）：所有 Cookie 值、Token、手机号、身份证、真实单号与人名已脱敏，可安全下载 ai-pack.zip 带出内网。' +
+        (audit.scriptWarnings.length ? '（另在业务 JS 源码中提示 ' + audit.scriptWarnings.length + ' 处疑似常量告警，详见 00-MANIFEST.json）' : '');
+      $('btn-download').disabled = false;
+      $('btn-scrub').classList.add('hidden');
+    } else {
+      gate.className = 'gate gate-fail';
+      var lines = ['安全门禁拦截！检测到 ' + audit.blockers.length + ' 处疑似残留敏感内容，已禁止导出：'];
+      audit.blockers.slice(0, 8).forEach(function (b) {
+        lines.push(' - [' + b.kind + '] ' + b.file + ':' + b.line + ' -> ' + b.snippet);
+      });
+      gate.textContent = lines.join('\n');
+      gate.style.whiteSpace = 'pre-wrap';
+      $('btn-download').disabled = true;
+      $('btn-scrub').classList.remove('hidden');
+    }
+
+    renderPreview();
+  }
+
+  function renderPreview() {
+    if (!lastCompiled) return;
+    var box = $('preview-box');
+    if (currentTab === 'manifest') {
+      box.textContent = lastCompiled.files.get('00-MANIFEST.json') || '';
+    } else if (currentTab === 'apis') {
+      var rawApi = lastCompiled.files.get('01-API-CONTRACTS.json') || '[]';
+      box.textContent = rawApi.length > 40000 ? rawApi.slice(0, 40000) + '\n... (预览截断，完整内容见导出 ZIP)' : rawApi;
+    } else if (currentTab === 'scripts') {
+      box.textContent = lastCompiled.files.get('04-BIZ-SCRIPTS/_INDEX.json') || '{}';
+    } else {
+      var list = [];
+      lastCompiled.files.forEach(function (val, key) {
+        var sz = typeof val === 'string' ? val.length : val.byteLength;
+        list.push(key.padEnd(52, ' ') + ' ' + formatKB(sz));
+      });
+      box.textContent = list.sort().join('\n');
+    }
+  }
+
+  function runCompile() {
+    try {
+      $('status-text').textContent = '正在执行 5 层脱敏、三方库过滤与结构化编译...';
+      var normalized = window.AiPackHarAdapter.parseHarToNormalized(
+        loadedHar || { log: { entries: [] } },
+        loadedDoms.map(function (d) { return d.data; })
+      );
+      lastCompiled = window.AiPackCompiler.compileAiPack(normalized);
+      $('status-text').textContent = '编译完成！总体积 ' + formatKB(lastCompiled.totalBytes);
+      renderResult();
+    } catch (err) {
+      $('status-text').textContent = '处理失败：' + err.message;
+      alert('处理失败：\n' + err.message);
+    }
+  }
+
+  $('btn-copy-snippet').addEventListener('click', function () {
+    var done = function () {
+      $('copy-tip').textContent = '已复制！去内网 F12 控制台粘贴回车即可';
+      setTimeout(function () { $('copy-tip').textContent = ''; }, 4000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(DOM_SNAP_SNIPPET).then(done).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+    function fallbackCopy() {
+      var ta = document.createElement('textarea');
+      ta.value = DOM_SNAP_SNIPPET;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      done();
+    }
+  });
+
+  var drop = $('drop-zone');
+  drop.addEventListener('click', function () { $('file-input').click(); });
+  $('file-input').addEventListener('change', function (e) {
+    handleFiles(e.target.files);
+    e.target.value = '';
+  });
+  drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('drag'); });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('drag'); });
+  drop.addEventListener('drop', function (e) {
+    e.preventDefault();
+    drop.classList.remove('drag');
+    handleFiles(e.dataTransfer && e.dataTransfer.files);
+  });
+
+  $('btn-run').addEventListener('click', runCompile);
+  $('btn-reset').addEventListener('click', function () {
+    loadedHar = null; loadedHarName = ''; loadedDoms = []; lastCompiled = null;
+    renderChips();
+    $('result-card').classList.add('hidden');
+    $('status-text').textContent = '已清空，等待导入 .har 文件...';
+  });
+
+  $('btn-scrub').addEventListener('click', function () {
+    if (!lastCompiled) return;
+    var reAudit = window.AiPackRedactor.scrubBlockersInFiles(lastCompiled.files);
+    lastCompiled.audit = reAudit;
+    lastCompiled.manifest.redaction_audit.passed = reAudit.passed;
+    lastCompiled.manifest.redaction_audit.blocker_count = reAudit.blockers.length;
+    lastCompiled.files.set('00-MANIFEST.json', JSON.stringify(lastCompiled.manifest, null, 2));
+    renderResult();
+  });
+
+  $('btn-download').addEventListener('click', function () {
+    if (!lastCompiled || !lastCompiled.audit.passed) return;
+    var host = 'intranet';
+    try {
+      if (lastCompiled.manifest.origins[0]) {
+        host = new URL(lastCompiled.manifest.origins[0]).hostname.replace(/[^A-Za-z0-9.-]/g, '_');
+      }
+    } catch (e) {}
+    var d = new Date();
+    var ts = '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') +
+      '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+    var rootName = 'ai-pack-' + host + '-' + ts;
+    var zipBytes = window.AiPackZip.buildZip(lastCompiled.files, rootName);
+    var blob = new Blob([zipBytes], { type: 'application/zip' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = rootName + '.zip';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 400);
+  });
+
+  document.querySelectorAll('.tab').forEach(function (el) {
+    el.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+      el.classList.add('active');
+      currentTab = el.getAttribute('data-tab');
+      renderPreview();
+    });
+  });
+})();
+</script>
+</body>
+</html>

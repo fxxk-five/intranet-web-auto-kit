@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>通用内网抓包脱敏打包器 (har2aipack)</title>
+<style>
+  :root { --bg:#f8fafc; --card:#fff; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --blue:#2563eb; --green:#16a34a; --red:#dc2626; --amber:#d97706; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:20px; background:var(--bg); color:var(--text); font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif; }
+  .wrap { max-width:980px; margin:0 auto; }
+  .hero { background:linear-gradient(135deg,#0f172a,#1e3a8a); color:#f8fafc; padding:18px 22px; border-radius:12px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+  .hero h1 { margin:0; font-size:20px; }
+  .hero p { margin:4px 0 0; font-size:12px; color:#cbd5e1; }
+  .pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; background:rgba(255,255,255,.15); color:#fff; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(15,23,42,.04); }
+  .card h2 { margin:0 0 10px; font-size:15px; display:flex; align-items:center; gap:8px; }
+  .steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+  .step { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px; font-size:13px; }
+  .step b { color:var(--blue); }
+  .drop { border:2px dashed #94a3b8; border-radius:10px; padding:26px 16px; text-align:center; background:#f8fafc; cursor:pointer; transition:.15s; }
+  .drop.drag { border-color:var(--blue); background:#eff6ff; }
+  .drop-title { font-size:15px; font-weight:700; margin-bottom:6px; }
+  .drop-sub { font-size:12px; color:var(--muted); }
+  .file-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; justify-content:center; }
+  .chip { background:#dbeafe; color:#1e40af; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+  .chip-dom { background:#dcfce7; color:#166534; }
+  .btn { border:1px solid var(--border); background:#fff; color:var(--text); border-radius:6px; padding:7px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+  .btn:hover:not(:disabled) { background:#f1f5f9; }
+  .btn:disabled { opacity:.45; cursor:not-allowed; }
+  .btn-primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .btn-primary:hover:not(:disabled) { background:#1d4ed8; }
+  .btn-danger { background:var(--red); border-color:var(--red); color:#fff; }
+  .btn-green { background:var(--green); border-color:var(--green); color:#fff; }
+  .btn-green:hover:not(:disabled) { background:#15803d; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; margin-bottom:12px; }
+  .kpi { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; text-align:center; }
+  .kpi strong { display:block; font-size:20px; color:var(--text); }
+  .kpi span { font-size:12px; color:var(--muted); }
+  .gate { padding:12px 14px; border-radius:8px; margin-bottom:12px; font-size:13px; }
+  .gate-ok { background:#dcfce7; border:1px solid #86efac; color:#166534; }
+  .gate-fail { background:#fee2e2; border:1px solid #fca5a5; color:#991b1b; }
+  .badges { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:6px; background:#e2e8f0; color:#334155; font-weight:600; }
+  .badge-warn { background:#fef3c7; color:#92400e; }
+  .tabs { display:flex; gap:6px; border-bottom:1px solid #e2e8f0; padding-bottom:6px; margin-bottom:8px; flex-wrap:wrap; }
+  .tab { padding:4px 10px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:600; color:var(--muted); }
+  .tab.active { background:#dbeafe; color:#1d4ed8; }
+  pre { margin:0; background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; max-height:360px; overflow:auto; font:12px/1.5 Consolas,monospace; white-space:pre-wrap; word-break:break-all; }
+  .notice { background:#fffbeb; border:1px solid #fcd34d; color:#92400e; padding:10px 12px; border-radius:8px; font-size:12px; margin-top:12px; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>通用内网抓包脱敏打包器（har2aipack v1.0）</h1>
+      <p>纯本地离线运行，零安装、零联网。兼容 Win10 / Win11 的 Edge 与 Chrome，把原始 HAR 清洗脱敏为 &lt; 1.5 MB 的 ai-pack.zip 供外网 AI 快速生成自动化脚本。</p>
+    </div>
+    <span class="pill">5 层纵深脱敏 + 硬门禁验漏</span>
+  </div>
+
+  <div class="card">
+    <h2>内网 3 步通用采集指引（换任何新内网系统都一样）</h2>
+    <div class="steps">
+      <div class="step">
+        <b>第 1 步：浏览器导出 HAR</b><br />
+        在 Edge 或 Chrome 打开目标内网页面 -> 按 <code>F12</code> 打开 <b>网络(Network)</b> -> 勾选 <b>保留日志</b> 与 <b>停用缓存</b> -> 手工完整走 1～2 笔业务（尽量覆盖 1 笔异常）-> 在请求列表右键选 <b>以含内容的 HAR 格式保存所有内容</b>。
+      </div>
+      <div class="step">
+        <b>第 2 步：补采 iframe 与缓存 JS（强烈建议，3 秒）</b><br />
+        点下方按钮复制补采代码，在内网页 <code>F12 控制台(Console)</code> 粘贴回车，自动下载 <code>dom_dump_*.json</code>（解决嵌套 iframe HTML 和 304 缓存脚本缺失问题）。
+        <div style="margin-top:8px">
+          <button id="btn-copy-snippet" class="btn btn-primary" type="button">一键复制控制台补采代码</button>
+          <span id="copy-tip" style="font-size:12px;color:#16a34a;margin-left:6px"></span>
+        </div>
+      </div>
+      <div class="step">
+        <b>第 3 步：拖入本页脱敏并导出</b><br />
+        把 <code>.har</code>（可连同 <code>dom_dump_*.json</code> 一起选中）拖入下方区域 -> 检查绿色安全门禁 -> 点击 <b>下载脱敏 ai-pack.zip</b> 带出内网发给 AI 即可。
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>拖入原始文件（全程仅在浏览器内存处理，不上传任何服务器）</h2>
+    <input id="file-input" type="file" accept=".har,.json" multiple class="hidden" />
+    <div id="drop-zone" class="drop">
+      <div class="drop-title">点击选择 或 直接把 .har（及可选 dom_dump.json）拖到这里</div>
+      <div class="drop-sub">支持同时拖入 1 个 .har 文件和多个 dom_dump_*.json 文件</div>
+      <div id="file-chips" class="file-chips"></div>
+    </div>
+    <div class="row">
+      <button id="btn-run" class="btn btn-primary" type="button" disabled>开始脱敏清洗与编译</button>
+      <button id="btn-reset" class="btn" type="button">清空重来</button>
+      <span id="status-text" style="font-size:12px;color:#475569">等待导入 .har 文件...</span>
+    </div>
+  </div>
+
+  <div id="result-card" class="card hidden">
+    <h2>脱敏审计结果与预览</h2>
+    <div id="gate-box" class="gate"></div>
+    <div class="kpis">
+      <div class="kpi"><strong id="k-apis">0</strong><span>业务接口数</span></div>
+      <div class="kpi"><strong id="k-js">0</strong><span>业务 JS 数</span></div>
+      <div class="kpi"><strong id="k-pages">0</strong><span>精简页面数</span></div>
+      <div class="kpi"><strong id="k-skipjs">0</strong><span>已滤三方库</span></div>
+      <div class="kpi"><strong id="k-redacted">0</strong><span>累计脱敏次</span></div>
+      <div class="kpi"><strong id="k-size">0 KB</strong><span>标准包体积</span></div>
+    </div>
+    <div id="env-badges" class="badges"></div>
+    <div class="row" style="margin-top:0;margin-bottom:12px">
+      <button id="btn-download" class="btn btn-green" type="button" disabled>下载脱敏 ai-pack.zip</button>
+      <button id="btn-scrub" class="btn btn-danger hidden" type="button">一键二次强力抹除拦截项并复检</button>
+    </div>
+    <div class="tabs">
+      <span class="tab active" data-tab="manifest">00-MANIFEST.json</span>
+      <span class="tab" data-tab="apis">01-API-CONTRACTS.json</span>
+      <span class="tab" data-tab="scripts">04-BIZ-SCRIPTS/_INDEX.json</span>
+      <span class="tab" data-tab="files">全部输出文件清单</span>
+    </div>
+    <pre id="preview-box"></pre>
+    <div class="notice">
+      安全提醒：下载完 <b>ai-pack-*.zip</b> 后，请立即删除内网电脑上的原始明文 <code>.har</code> 与 <code>dom_dump_*.json</code>，只把脱敏后的 <code>ai-pack-*.zip</code> 带出内网。
+    </div>
+  </div>
+</div>
+
+<!--__INLINED_CORE_SCRIPTS__-->
+<script>
+(function () {
+  'use strict';
+  var DOM_SNAP_SNIPPET = /*__DOM_SNAP_SNIPPET_JSON__*/"";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var loadedHar = null;
+  var loadedHarName = '';
+  var loadedDoms = [];
+  var lastCompiled = null;
+  var currentTab = 'manifest';
+
+  function formatKB(bytes) {
+    return (bytes / 1024).toFixed(1) + ' KB';
+  }
+
+  function renderChips() {
+    var box = $('file-chips');
+    box.innerHTML = '';
+    if (loadedHarName) {
+      var c = document.createElement('span');
+      c.className = 'chip';
+      c.textContent = 'HAR: ' + loadedHarName;
+      box.appendChild(c);
+    }
+    loadedDoms.forEach(function (d) {
+      var c2 = document.createElement('span');
+      c2.className = 'chip chip-dom';
+      c2.textContent = 'DOM补采: ' + d.name;
+      box.appendChild(c2);
+    });
+    $('btn-run').disabled = !loadedHar && loadedDoms.length === 0;
+  }
+
+  function handleFiles(fileList) {
+    var arr = Array.prototype.slice.call(fileList || []);
+    if (!arr.length) return;
+    $('status-text').textContent = '正在读取文件...';
+    var pending = arr.length;
+    arr.forEach(function (file) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var obj = JSON.parse(String(reader.result || '{}'));
+          if (obj && obj.log && Array.isArray(obj.log.entries)) {
+            loadedHar = obj;
+            loadedHarName = file.name + ' (' + obj.log.entries.length + ' 条记录)';
+          } else if (obj && (obj.schema === 'ai-pack-dom-dump/1.0' || Array.isArray(obj.documents))) {
+            loadedDoms.push({ name: file.name, data: obj });
+          } else {
+            alert('无法识别的文件格式：' + file.name + '（请导入 Edge/Chrome 导出的 .har 或 dom_dump.json）');
+          }
+        } catch (err) {
+          alert('解析 JSON 失败：' + file.name + '\n' + err.message);
+        }
+        pending -= 1;
+        if (pending === 0) {
+          renderChips();
+          $('status-text').textContent = '文件已就绪，点击「开始脱敏清洗与编译」';
+          if (loadedHar) runCompile();
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+  }
+
+  function renderResult() {
+    if (!lastCompiled) return;
+    $('result-card').classList.remove('hidden');
+    var m = lastCompiled.manifest;
+    var audit = lastCompiled.audit;
+
+    $('k-apis').textContent = String(m.stats.api_endpoints);
+    $('k-js').textContent = String(m.stats.biz_scripts_kept);
+    $('k-pages').textContent = String(m.stats.pages_kept);
+    $('k-skipjs').textContent = String(m.stats.scripts_filtered_out);
+    var totalRed = 0;
+    Object.keys(m.redaction_audit.counts || {}).forEach(function (k) { totalRed += m.redaction_audit.counts[k] || 0; });
+    $('k-redacted').textContent = String(totalRed);
+    $('k-size').textContent = formatKB(lastCompiled.totalBytes);
+
+    var badges = $('env-badges');
+    badges.innerHTML = '';
+    function addBadge(text, warn) {
+      var sp = document.createElement('span');
+      sp.className = 'badge' + (warn ? ' badge-warn' : '');
+      sp.textContent = text;
+      badges.appendChild(sp);
+    }
+    addBadge('模式: ' + m.capture_mode, false);
+    if (m.origins.length) addBadge('站点: ' + m.origins.join(', '), false);
+    if (m.waf_profile.ruishu_detected) addBadge('检测到瑞数 WAF 特征', true);
+    if (m.waf_profile.xhr_hooked) addBadge('检测到 XHR Hook', true);
+    if (m.auth_profile.cas_detected) addBadge('检测到 CAS 认证重定向', false);
+    if (m.missing.length) addBadge('缺失/裁剪提示: ' + m.missing.length + ' 条', true);
+
+    var gate = $('gate-box');
+    if (audit.passed) {
+      gate.className = 'gate gate-ok';
+      gate.textContent = '安全门禁通过（0 项高危明文残留）：所有 Cookie 值、Token、手机号、身份证、真实单号与人名已脱敏，可安全下载 ai-pack.zip 带出内网。' +
+        (audit.scriptWarnings.length ? '（另在业务 JS 源码中提示 ' + audit.scriptWarnings.length + ' 处疑似常量告警，详见 00-MANIFEST.json）' : '');
+      $('btn-download').disabled = false;
+      $('btn-scrub').classList.add('hidden');
+    } else {
+      gate.className = 'gate gate-fail';
+      var lines = ['安全门禁拦截！检测到 ' + audit.blockers.length + ' 处疑似残留敏感内容，已禁止导出：'];
+      audit.blockers.slice(0, 8).forEach(function (b) {
+        lines.push(' - [' + b.kind + '] ' + b.file + ':' + b.line + ' -> ' + b.snippet);
+      });
+      gate.textContent = lines.join('\n');
+      gate.style.whiteSpace = 'pre-wrap';
+      $('btn-download').disabled = true;
+      $('btn-scrub').classList.remove('hidden');
+    }
+
+    renderPreview();
+  }
+
+  function renderPreview() {
+    if (!lastCompiled) return;
+    var box = $('preview-box');
+    if (currentTab === 'manifest') {
+      box.textContent = lastCompiled.files.get('00-MANIFEST.json') || '';
+    } else if (currentTab === 'apis') {
+      var rawApi = lastCompiled.files.get('01-API-CONTRACTS.json') || '[]';
+      box.textContent = rawApi.length > 40000 ? rawApi.slice(0, 40000) + '\n... (预览截断，完整内容见导出 ZIP)' : rawApi;
+    } else if (currentTab === 'scripts') {
+      box.textContent = lastCompiled.files.get('04-BIZ-SCRIPTS/_INDEX.json') || '{}';
+    } else {
+      var list = [];
+      lastCompiled.files.forEach(function (val, key) {
+        var sz = typeof val === 'string' ? val.length : val.byteLength;
+        list.push(key.padEnd(52, ' ') + ' ' + formatKB(sz));
+      });
+      box.textContent = list.sort().join('\n');
+    }
+  }
+
+  function runCompile() {
+    try {
+      $('status-text').textContent = '正在执行 5 层脱敏、三方库过滤与结构化编译...';
+      var normalized = window.AiPackHarAdapter.parseHarToNormalized(
+        loadedHar || { log: { entries: [] } },
+        loadedDoms.map(function (d) { return d.data; })
+      );
+      lastCompiled = window.AiPackCompiler.compileAiPack(normalized);
+      $('status-text').textContent = '编译完成！总体积 ' + formatKB(lastCompiled.totalBytes);
+      renderResult();
+    } catch (err) {
+      $('status-text').textContent = '处理失败：' + err.message;
+      alert('处理失败：\n' + err.message);
+    }
+  }
+
+  $('btn-copy-snippet').addEventListener('click', function () {
+    var done = function () {
+      $('copy-tip').textContent = '已复制！去内网 F12 控制台粘贴回车即可';
+      setTimeout(function () { $('copy-tip').textContent = ''; }, 4000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(DOM_SNAP_SNIPPET).then(done).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+    function fallbackCopy() {
+      var ta = document.createElement('textarea');
+      ta.value = DOM_SNAP_SNIPPET;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      done();
+    }
+  });
+
+  var drop = $('drop-zone');
+  drop.addEventListener('click', function () { $('file-input').click(); });
+  $('file-input').addEventListener('change', function (e) {
+    handleFiles(e.target.files);
+    e.target.value = '';
+  });
+  drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('drag'); });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('drag'); });
+  drop.addEventListener('drop', function (e) {
+    e.preventDefault();
+    drop.classList.remove('drag');
+    handleFiles(e.dataTransfer && e.dataTransfer.files);
+  });
+
+  $('btn-run').addEventListener('click', runCompile);
+  $('btn-reset').addEventListener('click', function () {
+    loadedHar = null; loadedHarName = ''; loadedDoms = []; lastCompiled = null;
+    renderChips();
+    $('result-card').classList.add('hidden');
+    $('status-text').textContent = '已清空，等待导入 .har 文件...';
+  });
+
+  $('btn-scrub').addEventListener('click', function () {
+    if (!lastCompiled) return;
+    var reAudit = window.AiPackRedactor.scrubBlockersInFiles(lastCompiled.files);
+    lastCompiled.audit = reAudit;
+    lastCompiled.manifest.redaction_audit.passed = reAudit.passed;
+    lastCompiled.manifest.redaction_audit.blocker_count = reAudit.blockers.length;
+    lastCompiled.files.set('00-MANIFEST.json', JSON.stringify(lastCompiled.manifest, null, 2));
+    renderResult();
+  });
+
+  $('btn-download').addEventListener('click', function () {
+    if (!lastCompiled || !lastCompiled.audit.passed) return;
+    var host = 'intranet';
+    try {
+      if (lastCompiled.manifest.origins[0]) {
+        host = new URL(lastCompiled.manifest.origins[0]).hostname.replace(/[^A-Za-z0-9.-]/g, '_');
+      }
+    } catch (e) {}
+    var d = new Date();
+    var ts = '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') +
+      '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+    var rootName = 'ai-pack-' + host + '-' + ts;
+    var zipBytes = window.AiPackZip.buildZip(lastCompiled.files, rootName);
+    var blob = new Blob([zipBytes], { type: 'application/zip' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = rootName + '.zip';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 400);
+  });
+
+  document.querySelectorAll('.tab').forEach(function (el) {
+    el.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+      el.classList.add('active');
+      currentTab = el.getAttribute('data-tab');
+      renderPreview();
+    });
+  });
+})();
+</script>
+</body>
+</html>
