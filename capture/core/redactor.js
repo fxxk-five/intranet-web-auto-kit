@@ -292,7 +292,7 @@
       s = s.replace(/(投递员|当前用户|操作员|登录用户|欢迎您?)(\s*[:：]?(?:\s|<[^>]+>|&nbsp;)*)(\d{5,20})((?:\s|&nbsp;)+)([\u4e00-\u9fa5]{2,4})(?=$|[\s<,，。;；）)])/g, function (_, lbl, sep, id, sp, name) {
         return lbl + sep + maskStaffId(id) + sp + maskPerson(name);
       });
-      s = s.replace(/(投递员|当前用户|操作员|登录用户|欢迎您?)(\s*[:：]?(?:\s|<[^>]+>|&nbsp;)*)([\u4e00-\u9fa5]{2,4})(?=$|[\s<,，。;；）)])/g, function (_, lbl, sep, name) {
+      s = s.replace(/(投递员|当前用户|操作员|登录用户|欢迎您?|收件人|寄件人|签收人|联系人|客户姓名|姓名|经办人|审批人|申请人|提交人|制单人)(\s*[:：]?(?:\s|<[^>]+>|&nbsp;)*)([\u4e00-\u9fa5]{2,4})(?=$|[\s<,，。;；）)])/g, function (_, lbl, sep, name) {
         return lbl + sep + maskPerson(name);
       });
       s = s.replace(/([\u4e00-\u9fa5]{2,4})-([\d*]{6,20})(?=$|[^A-Za-z0-9*])/g, function (_, name, id) {
@@ -559,7 +559,7 @@
     var r = createSessionRedactor();
     filesMap.forEach(function (content, relPath) {
       if (typeof content !== 'string') return;
-      if (relPath === '00-MANIFEST.json' || relPath.indexOf('04-BIZ-SCRIPTS/') === 0) return;
+      if (relPath === '00-MANIFEST.json' || (relPath.indexOf('04-BIZ-SCRIPTS/') === 0 && relPath.slice(-3) === '.js')) return;
       var cleaned = r.redactText(content);
       cleaned = cleaned.replace(/(password|passwd|pwd)([=:]\s*"?)(?!<CRED)([^&"\s,}{]{4,})/gi, '$1$2<CRED>');
       filesMap.set(relPath, cleaned);

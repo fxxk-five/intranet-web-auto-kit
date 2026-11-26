@@ -1,36 +1,51 @@
 # intranet-web-auto-kit
 
-面向**气隙 / 离线内网 Web 系统**的通用采集、纵深脱敏与自动化底座工具箱（零外部依赖纯 JS，原生兼容 **Windows 10 / Windows 11** 下的 **Microsoft Edge** 与 **Google Chrome**）。
+面向**内网普通员工零门槛操作 + 远程程序制作**的通用内网 Web 采集、纵深脱敏与自动化底座工具箱（零外部依赖纯 JS + 原生 Windows 脚本，免 `.exe` 免杀软拦截，原生兼容 **Windows 10 / Windows 11** 自带的 **Microsoft Edge** 与 **Google Chrome**）。
 
-> 设计理念：**通用工具与专用业务彻底隔离**。本仓库只沉淀可跨系统复用的采集脱敏核、扩展运行底座与标准化 AI 协作契约；具体企业内网业务脚本放在各自的专用仓库中。
+> 核心定位：**把复杂度全部留给工具与开发者，把界面做成“老人机级大按钮”留给内网普通员工**。本仓库只沉淀通用采集脱敏核与自动化底座，不含任何特定企业的内网地址或业务脚本。
 
 ---
 
-## 演进路线（M1 -> M2 -> M3）
+## 演进路线（采集极简化 -> 运行极简化）
 
-| 里程碑 | 状态 | 模块路径 | 核心能力 |
+| 阶段 | 状态 | 模块路径 | 员工体验与核心能力 |
 |---|---|---|---|
-| **M1：通用离线采集与脱敏打包器** | **已完成可用** | [`capture/`](./capture/) | 单文件 [`capture/dist/har2aipack.html`](./capture/dist/har2aipack.html)（~90 KB），Win10/Win11 Edge 与 Chrome 双击即用：把原始 HAR + 可选 iframe/缓存 JS 补采快照清洗脱敏为 `< 1.5 MB` 的 5 件套标准包 `ai-pack.zip`，内置 5 层脱敏与导出前硬门禁 |
-| **M2：通用浏览器扩展执行底座（`Core + Recipe`）** | 规划中（见 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)） | `runtime/`（预留） | 抽离同源 iframe XHR/瑞数通道、`read/write` 物理隔离演练模式、IndexedDB `IN_FLIGHT` 防重提交断点续传、Shadow DOM Schema 驱动面板、GB18030/UTF-8 CSV 编解码与自动合规测试套件 |
-| **M3：通用离线 MV3 录制扩展** | 规划中（复用 M1 `capture/core/`） | `capture/phase2-extension/`（预留） | 基于 `chrome.debugger`（不开 `Debugger.enable` 免疫反调试）+ 独立常驻控制台页（免疫 SW 30s 休眠）+ 内存采集即脱敏零明文落盘，支持 Edge/Chrome 一键录制导出 `ai-pack.zip` |
+| **主采集方案：一键双击录制助手** | **已完成可用** | [`capture/dist/intranet-recorder/`](./capture/dist/intranet-recorder/) | **零 F12、零装插件、零 `.exe`、零手动删明文**：发给员工一个文件夹 -> 双击 `点我开始录制.bat` -> 正常操作 1～2 遍业务 -> 点页面右下角绿色 **【✅ 我操作完了】** -> 自动 5 层脱敏打包，直接把 `发给技术_xxx.zip` 放到员工**桌面**，关窗即销毁临时缓存 |
+| **备用采集方案：单文件离线 HAR 脱敏器** | **已完成保留** | [`capture/dist/har2aipack.html`](./capture/dist/har2aipack.html) | 给技术人员亲自远程操作、或目标电脑连 `.bat` 脚本都完全禁止时的兜底方案 |
+| **M2：统一双击启动自动助手（`Core + Recipe`）** | 规划中（见 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)） | `runtime/`（预留） | 复用与采集器完全一致的**双击 `.bat` 启动专属工作窗口 + CDP 自动注入运行壳**（同样免安装插件、不怕新版 Chrome/Edge 禁用命令行扩展），并可选打包为 MV3 扩展；内置演练零写入、断点续传防重提交、大按钮面板 |
 
 ---
 
-## 立刻开始（M1：内网 3 步探测新系统）
+## 立刻使用：怎么让不懂电脑的内网员工配合采集？
 
-只需要把 [`capture/dist/har2aipack.html`](./capture/dist/har2aipack.html) 这 **1 个文件**拷到目标内网机（Win10/Win11，Edge 或 Chrome 均可，无需安装任何软件）：
+### 1. 你（开发者）发出去前（可选，推荐做，10 秒搞定）
+打开 [`capture/dist/intranet-recorder/网址配置.txt`](./capture/dist/intranet-recorder/网址配置.txt)，提前填好内网登录网址和一句大白话提示，例如：
+```ini
+网址=http://10.x.x.x:8080/login
+提示=请登录后查询 1 条运单，再点一次保存即可
+```
+然后把整个 `intranet-recorder` 文件夹打包发给内网员工（整包仅 ~115 KB，纯文本，无 `.exe`）。
 
-1. **导出含内容 HAR**：在目标内网网页按 `F12` -> **网络（Network）** -> 勾选 **保留日志** 与 **停用缓存** -> 手工走 1～2 笔完整业务 -> 右键请求列表 **「以含内容的 HAR 格式保存所有内容」**。
-2. **3 秒补采 iframe 与缓存 JS（强烈推荐）**：双击打开 `har2aipack.html` -> 点 **「一键复制控制台补采代码」** -> 在内网页 `F12 控制台` 粘贴回车（首次被拦截时先输入 `allow pasting` 回车），自动下载 `dom_dump_*.json`。
-3. **脱敏审计并导出**：把 `.har`（及 `dom_dump_*.json`）拖进 `har2aipack.html`，确认绿色 **「安全门禁通过（0 项高危明文残留）」** 后点击 **「下载脱敏 ai-pack.zip」**；删除内网原始明文文件，仅将脱敏后的 `ai-pack-*.zip` 带出外网供 AI 快速生成自动化脚本。
+### 2. 内网员工操作（全程只需点 3 下，完全不碰 F12）
+1. 解压后，双击文件夹里唯一显眼的 **`点我开始录制.bat`**（自动用系统自带的 Edge/Chrome 弹出大字中文界面）。
+2. 点蓝色大按钮 **`🚀 点这里打开内网并开始录制`** -> 像平时上班一样正常登录、操作 1～2 遍业务。
+3. 操作完后，直接点内网页面右下角的绿色大按钮 **`✅ 我操作完了，点这里生成文件`**。
+4. 电脑**桌面**会自动多出一个已经脱敏好的压缩包 **`发给技术_xxx.zip`**，员工直接把这个压缩包发给你，然后点 **`👋 完成，点这里关闭录制窗口`** 即可（全程不落盘任何原始明文，关闭自动清理临时缓存）。
+
+> **为什么员工不需要任何电脑基础？**
+> - 不需要按 `F12`、不需要懂 `HAR` / `Network` / `控制台` / `allow pasting`；
+> - 不需要打开浏览器设置、不需要开“开发者模式”、不需要手动加载插件；
+> - 不需要懂怎么切浏览器标签页（结束大按钮直接浮在内网页面右下角）；
+> - 不需要到处找“下载”文件夹（脱敏文件直接保存到桌面）。
 
 ---
 
-## 本地构建与自测（Node.js 18+，零 npm 依赖）
+## 本地构建与自测（开发机 Node.js 18+，零 npm 依赖）
 
 ```powershell
 node capture/build.mjs
 node capture/tests/test_capture.mjs
+node capture/tests/test_cdp_recorder.mjs
 ```
 
-详细架构设计与 `ai-pack/1.0` 数据契约见 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)。
+详细架构、统一双击工作台设计与 `ai-pack/1.0` 数据契约见 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)。

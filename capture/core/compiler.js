@@ -399,9 +399,9 @@
         t_ms: ev.tsMs || 0,
         kind: ev.kind || 'event',
         frame_path: ev.frameUrl ? Filter.pathnameOf(ev.frameUrl) : '',
-        target: ev.target || undefined,
+        target: ev.target ? redactor.redactText(ev.target, 'event_target') : undefined,
         value_shape: ev.valueShape || undefined,
-        dialog_text: ev.dialogText ? redactor.redactText(ev.dialogText) : undefined,
+        dialog_text: ev.dialogText ? redactor.redactText(ev.dialogText, 'dialog') : undefined,
       });
     }
     flowEvents.sort(function (a, b) { return (a.t_ms || 0) - (b.t_ms || 0) || a.seq - b.seq; });
@@ -474,12 +474,12 @@
       var dObj = docByPath[pKey];
       if (dObj.html.indexOf('$_ts') !== -1) ruishuDetected = true;
 
-      // 提取内联业务脚本
+      // 提取内联业务脚本（索引路径仅保留 pathname，剥离 ?ticket= 等查询参数）
       var inlines = Slimmer.extractInlineScripts(dObj.html);
       for (var ii = 0; ii < inlines.length; ii++) {
         extractedInlineScripts.push({
-          url: dObj.url + '#inline-' + inlines[ii].index,
-          parentUrl: dObj.url,
+          url: Filter.pathnameOf(dObj.url) + '#inline-' + inlines[ii].index,
+          parentUrl: Filter.pathnameOf(dObj.url),
           content: inlines[ii].content,
           inline: true,
           source: dObj.source || 'page_inline',
@@ -511,7 +511,9 @@
     for (var si = 0; si < allScripts.length; si++) {
       var sc = allScripts[si];
       if (!sc || !sc.url) continue;
-      var scKey = sc.inline ? sc.url : Filter.pathnameOf(sc.url);
+      var hashIdx = String(sc.url).indexOf('#');
+      var hashPart = hashIdx !== -1 ? String(sc.url).slice(hashIdx) : '';
+      var scKey = sc.inline ? (Filter.pathnameOf(sc.url) + hashPart) : Filter.pathnameOf(sc.url);
       var existing = scriptByPath[scKey];
       if (!existing || (sc.content && sc.content.length > String(existing.content || '').length)) {
         scriptByPath[scKey] = sc;

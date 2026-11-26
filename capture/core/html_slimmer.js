@@ -54,6 +54,17 @@
     });
   }
 
+  function redactDataAttributes(html, redactor) {
+    if (!redactor) return html;
+    return html.replace(/\bdata-([a-z0-9_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi, function (full, rawKey, v1, v2) {
+      var val = v1 !== undefined ? v1 : v2;
+      if (!val) return full;
+      var normKey = String(rawKey).replace(/-/g, '_');
+      var clean = String(redactor.redactValueByKey(normKey, val));
+      return 'data-' + rawKey + '="' + clean.replace(/"/g, '&quot;') + '"';
+    });
+  }
+
   function extractInlineScripts(html) {
     var out = [];
     var re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
@@ -91,9 +102,10 @@
     s = foldLongTbody(s);
     s = foldLongSelect(s);
 
-    // 3. 脱敏表单输入框值与正文 PII
+    // 3. 脱敏表单输入框值、data-* 属性与正文 PII
     if (redactor) {
       s = redactInputValues(s, redactor);
+      s = redactDataAttributes(s, redactor);
       s = redactor.redactText(s, 'html_body');
     }
 

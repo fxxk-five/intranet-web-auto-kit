@@ -2,6 +2,7 @@
 *.har
 dom_dump*.json
 ai-pack*.zip
+发给技术_*.zip
 secrets/
 
 # 临时与系统文件

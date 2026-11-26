@@ -424,7 +424,7 @@
       s = s.replace(/(投递员|当前用户|操作员|登录用户|欢迎您?)(\s*[:：]?(?:\s|<[^>]+>|&nbsp;)*)(\d{5,20})((?:\s|&nbsp;)+)([\u4e00-\u9fa5]{2,4})(?=$|[\s<,，。;；）)])/g, function (_, lbl, sep, id, sp, name) {
         return lbl + sep + maskStaffId(id) + sp + maskPerson(name);
       });
-      s = s.replace(/(投递员|当前用户|操作员|登录用户|欢迎您?)(\s*[:：]?(?:\s|<[^>]+>|&nbsp;)*)([\u4e00-\u9fa5]{2,4})(?=$|[\s<,，。;；）)])/g, function (_, lbl, sep, name) {
+      s = s.replace(/(投递员|当前用户|操作员|登录用户|欢迎您?|收件人|寄件人|签收人|联系人|客户姓名|姓名|经办人|审批人|申请人|提交人|制单人)(\s*[:：]?(?:\s|<[^>]+>|&nbsp;)*)([\u4e00-\u9fa5]{2,4})(?=$|[\s<,，。;；）)])/g, function (_, lbl, sep, name) {
         return lbl + sep + maskPerson(name);
       });
       s = s.replace(/([\u4e00-\u9fa5]{2,4})-([\d*]{6,20})(?=$|[^A-Za-z0-9*])/g, function (_, name, id) {
@@ -691,7 +691,7 @@
     var r = createSessionRedactor();
     filesMap.forEach(function (content, relPath) {
       if (typeof content !== 'string') return;
-      if (relPath === '00-MANIFEST.json' || relPath.indexOf('04-BIZ-SCRIPTS/') === 0) return;
+      if (relPath === '00-MANIFEST.json' || (relPath.indexOf('04-BIZ-SCRIPTS/') === 0 && relPath.slice(-3) === '.js')) return;
       var cleaned = r.redactText(content);
       cleaned = cleaned.replace(/(password|passwd|pwd)([=:]\s*"?)(?!<CRED)([^&"\s,}{]{4,})/gi, '$1$2<CRED>');
       filesMap.set(relPath, cleaned);
@@ -903,6 +903,17 @@
     });
   }
 
+  function redactDataAttributes(html, redactor) {
+    if (!redactor) return html;
+    return html.replace(/\bdata-([a-z0-9_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi, function (full, rawKey, v1, v2) {
+      var val = v1 !== undefined ? v1 : v2;
+      if (!val) return full;
+      var normKey = String(rawKey).replace(/-/g, '_');
+      var clean = String(redactor.redactValueByKey(normKey, val));
+      return 'data-' + rawKey + '="' + clean.replace(/"/g, '&quot;') + '"';
+    });
+  }
+
   function extractInlineScripts(html) {
     var out = [];
     var re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
@@ -940,9 +951,10 @@
     s = foldLongTbody(s);
     s = foldLongSelect(s);
 
-    // 3. 脱敏表单输入框值与正文 PII
+    // 3. 脱敏表单输入框值、data-* 属性与正文 PII
     if (redactor) {
       s = redactInputValues(s, redactor);
+      s = redactDataAttributes(s, redactor);
       s = redactor.redactText(s, 'html_body');
     }
 
@@ -1519,9 +1531,9 @@
         t_ms: ev.tsMs || 0,
         kind: ev.kind || 'event',
         frame_path: ev.frameUrl ? Filter.pathnameOf(ev.frameUrl) : '',
-        target: ev.target || undefined,
+        target: ev.target ? redactor.redactText(ev.target, 'event_target') : undefined,
         value_shape: ev.valueShape || undefined,
-        dialog_text: ev.dialogText ? redactor.redactText(ev.dialogText) : undefined,
+        dialog_text: ev.dialogText ? redactor.redactText(ev.dialogText, 'dialog') : undefined,
       });
     }
     flowEvents.sort(function (a, b) { return (a.t_ms || 0) - (b.t_ms || 0) || a.seq - b.seq; });
@@ -1594,12 +1606,12 @@
       var dObj = docByPath[pKey];
       if (dObj.html.indexOf('$_ts') !== -1) ruishuDetected = true;
 
-      // 提取内联业务脚本
+      // 提取内联业务脚本（索引路径仅保留 pathname，剥离 ?ticket= 等查询参数）
       var inlines = Slimmer.extractInlineScripts(dObj.html);
       for (var ii = 0; ii < inlines.length; ii++) {
         extractedInlineScripts.push({
-          url: dObj.url + '#inline-' + inlines[ii].index,
-          parentUrl: dObj.url,
+          url: Filter.pathnameOf(dObj.url) + '#inline-' + inlines[ii].index,
+          parentUrl: Filter.pathnameOf(dObj.url),
           content: inlines[ii].content,
           inline: true,
           source: dObj.source || 'page_inline',
@@ -1631,7 +1643,9 @@
     for (var si = 0; si < allScripts.length; si++) {
       var sc = allScripts[si];
       if (!sc || !sc.url) continue;
-      var scKey = sc.inline ? sc.url : Filter.pathnameOf(sc.url);
+      var hashIdx = String(sc.url).indexOf('#');
+      var hashPart = hashIdx !== -1 ? String(sc.url).slice(hashIdx) : '';
+      var scKey = sc.inline ? (Filter.pathnameOf(sc.url) + hashPart) : Filter.pathnameOf(sc.url);
       var existing = scriptByPath[scKey];
       if (!existing || (sc.content && sc.content.length > String(existing.content || '').length)) {
         scriptByPath[scKey] = sc;

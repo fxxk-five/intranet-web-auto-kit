@@ -1,0 +1,3245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>内网业务一键录制助手</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 18px 48px;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .header p {
+      margin: 0;
+      font-size: 16px;
+      color: #475569;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .step-item {
+      background: #e2e8f0;
+      color: #475569;
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      transition: all 0.2s;
+    }
+    .step-item.active {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+    }
+    .step-item.done {
+      background: #16a34a;
+      color: #ffffff;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 28px 30px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+    .hidden { display: none !important; }
+    .task-box {
+      background: #fffbeb;
+      border: 2px solid #f59e0b;
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 22px;
+    }
+    .task-box-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #92400e;
+      margin-bottom: 6px;
+    }
+    .task-box-body {
+      font-size: 17px;
+      font-weight: 600;
+      color: #78350f;
+      white-space: pre-wrap;
+    }
+    .field-label {
+      display: block;
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #1e293b;
+    }
+    .url-input {
+      width: 100%;
+      font-size: 18px;
+      padding: 15px 16px;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      outline: none;
+      font-family: inherit;
+      margin-bottom: 18px;
+    }
+    .url-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 14px;
+      font-family: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.06s, background 0.15s;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-giant {
+      width: 100%;
+      padding: 18px 22px;
+      font-size: 21px;
+    }
+    .btn-primary {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success {
+      background: #16a34a;
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.30);
+    }
+    .btn-success:hover { background: #15803d; }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .sub-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: #475569;
+      text-decoration: underline;
+      font-size: 15px;
+      cursor: pointer;
+      padding: 6px;
+      font-family: inherit;
+    }
+    .link-btn:hover { color: #0f172a; }
+    .rec-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #fef2f2;
+      border: 2px solid #f87171;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 20px;
+      font-size: 22px;
+      font-weight: 800;
+      color: #b91c1c;
+    }
+    .rec-banner.paused {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      color: #475569;
+    }
+    .pulse-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ef4444;
+      animation: pulse 1.3s infinite;
+      flex-shrink: 0;
+    }
+    .rec-banner.paused .pulse-dot {
+      background: #94a3b8;
+      animation: none;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+    .guide-list {
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 18px 22px;
+      margin: 0 0 20px;
+      list-style: none;
+      font-size: 17px;
+      color: #1e293b;
+    }
+    .guide-list li {
+      margin-bottom: 10px;
+    }
+    .guide-list li:last-child { margin-bottom: 0; }
+    .live-counter {
+      text-align: center;
+      font-size: 16px;
+      color: #334155;
+      background: #eff6ff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      font-weight: 700;
+    }
+    .success-hero {
+      text-align: center;
+      padding: 6px 0 18px;
+    }
+    .success-icon {
+      font-size: 54px;
+      line-height: 1.1;
+      margin-bottom: 10px;
+    }
+    .success-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #15803d;
+      margin-bottom: 10px;
+    }
+    .file-pill {
+      background: #f0fdf4;
+      border: 2px dashed #16a34a;
+      border-radius: 14px;
+      padding: 16px 18px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #166534;
+      word-break: break-all;
+      margin: 14px 0 18px;
+    }
+    .next-tip {
+      font-size: 17px;
+      color: #334155;
+      margin-bottom: 22px;
+    }
+    .alert-box {
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .alert-warn {
+      background: #fff7ed;
+      border: 2px solid #fb923c;
+      color: #9a3412;
+    }
+    .alert-err {
+      background: #fef2f2;
+      border: 2px solid #ef4444;
+      color: #991b1b;
+    }
+    .spinner-wrap {
+      text-align: center;
+      padding: 32px 10px;
+    }
+    .spinner {
+      width: 52px;
+      height: 52px;
+      border: 6px solid #e2e8f0;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      margin: 0 auto 18px;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .safe-footer {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 14px;
+      color: #64748b;
+    }
+    details.tech-details {
+      margin-top: 22px;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 14px;
+      font-size: 13px;
+      color: #475569;
+    }
+    details.tech-details summary {
+      cursor: pointer;
+      color: #64748b;
+      font-weight: 600;
+    }
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>内网业务一键录制助手</h1>
+      <p>只需正常操作一遍业务，系统自动脱敏打包，不用按 F12，也不用懂电脑设置</p>
+    </div>
+
+    <div class="steps">
+      <div class="step-item active" id="step1">① 打开内网并开始</div>
+      <div class="step-item" id="step2">② 正常操作业务</div>
+      <div class="step-item" id="step3">③ 自动生成到桌面</div>
+    </div>
+
+    <!-- 错误提示页（例如员工误双击了内部 HTML） -->
+    <div class="card hidden" id="viewError">
+      <div class="alert-box alert-err" id="errorMsg"></div>
+      <button class="btn btn-primary btn-giant" id="retryConnectBtn">🔄 重试连接</button>
+    </div>
+
+    <!-- 视图 1：准备开始 -->
+    <div class="card" id="viewStart">
+      <div class="task-box hidden" id="taskBox">
+        <div class="task-box-title">📋 技术人员给您的操作提示：</div>
+        <div class="task-box-body" id="taskText"></div>
+      </div>
+
+      <label class="field-label" for="urlInput">请确认或粘贴平时打开的内网网址：</label>
+      <input
+        type="text"
+        id="urlInput"
+        class="url-input"
+        placeholder="例如：http://10.1.2.3:8080/login（不知道可问技术人员）"
+        autocomplete="off"
+      >
+
+      <button class="btn btn-primary btn-giant" id="startBtn" disabled>⏳ 正在准备录制环境...</button>
+
+      <div class="sub-actions">
+        <button class="link-btn" id="startWithoutUrlBtn" disabled>先直接开始录制，我自己新建标签页输入网址</button>
+      </div>
+    </div>
+
+    <!-- 视图 2：正在录制 -->
+    <div class="card hidden" id="viewRecording">
+      <div class="rec-banner" id="recBanner">
+        <span class="pulse-dot"></span>
+        <span id="recBannerText">正在录制您的操作…</span>
+      </div>
+
+      <ul class="guide-list">
+        <li><b>第 1 步：</b>请在刚才打开的内网页面里，像平时上班一样正常登录并操作 <b>1～2 遍</b>。</li>
+        <li><b>第 2 步：</b>操作完后，直接点页面右下角的绿色 <b>【✅ 我操作完了】</b> 按钮，或者回到这里点下面的大按钮。</li>
+      </ul>
+
+      <div class="live-counter" id="liveCounter">已自动记录：0 条业务数据 · 0 次页面点击</div>
+
+      <button class="btn btn-success btn-giant" id="finishBtn">✅ 我操作完了，点这里生成脱敏文件</button>
+
+      <div class="sub-actions">
+        <button class="btn btn-secondary" id="reopenUrlBtn">🌐 再次打开内网页面</button>
+        <button class="btn btn-secondary" id="pauseBtn">⏸ 暂停录制</button>
+      </div>
+    </div>
+
+    <!-- 视图 3：正在脱敏打包 -->
+    <div class="card hidden" id="viewCompiling">
+      <div class="spinner-wrap">
+        <div class="spinner"></div>
+        <div style="font-size:21px;font-weight:800;margin-bottom:8px;">正在自动清除密码和敏感信息，并生成文件…</div>
+        <div style="font-size:15px;color:#64748b;">通常只需要 2～3 秒，请不要关闭浏览器</div>
+      </div>
+    </div>
+
+    <!-- 视图 4：完成 -->
+    <div class="card hidden" id="viewDone">
+      <div class="success-hero">
+        <div class="success-icon">🎉</div>
+        <div class="success-title" id="doneTitle">录制完成！脱敏文件已经放到您的电脑【桌面】上了</div>
+        <div class="file-pill" id="doneFileName">发给技术_intranet.zip</div>
+        <div class="next-tip" id="doneNextTip">
+          请直接把桌面上的这个压缩包发给技术人员即可。<br>
+          您的密码、姓名、手机号、单号都已自动替换隐藏，未留下任何原始敏感文件。
+        </div>
+      </div>
+
+      <button class="btn btn-success btn-giant" id="closeBrowserBtn">👋 完成，点这里关闭录制窗口</button>
+
+      <div class="sub-actions">
+        <button class="btn btn-secondary" id="redownloadBtn">📥 没看到文件？点这里再下载一次</button>
+        <button class="btn btn-secondary" id="recordAgainBtn">🔄 重新录一遍</button>
+      </div>
+
+      <details class="tech-details">
+        <summary>🔧 技术人员自检摘要（普通员工无需查看）</summary>
+        <div class="tech-grid" id="techSummary"></div>
+      </details>
+    </div>
+
+    <!-- 视图 5：空录制/安全拦截提醒 -->
+    <div class="card hidden" id="viewWarn">
+      <div class="alert-box alert-warn" id="warnMsg"></div>
+      <button class="btn btn-primary btn-giant" id="backToRecordBtn">🔄 返回继续录制</button>
+    </div>
+
+    <div class="safe-footer">
+      🔒 安全说明：所有数据仅在本机内存实时脱敏，不联网上传；关闭本窗口后会自动清除临时浏览器缓存。
+    </div>
+  </div>
+
+<!-- core/redactor.js -->
+<script>
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.AiPackRedactor = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var HEADER_CRED_RE = /(?:^|-)(cookie|set-cookie|authorization|proxy-authorization|x-auth|x-token|x-csrf|x-xsrf|x-session|x-api-key|x-secret|x-sign|token|secret|ticket)/i;
+  var KEY_CRED_RE = /(pass|pwd|secret|token|auth|cookie|session|jsessionid|ticket|^st$|tgc|csrf|xsrf|private[_-]?key|access[_-]?key|app[_-]?secret|bearer|jwt|signature)/i;
+  var KEY_MOBILE_RE = /(mobile|phone|tel|cell|contact[_-]?num|fixtel|safetycode)/i;
+  var KEY_IDCARD_RE = /(id[_-]?card|cert[_-]?no|identity|signpersonid|sfz|身份证)/i;
+  var KEY_STAFFID_RE = /(staff[_-]?id|emp[_-]?id|emp[_-]?no|user[_-]?id|user[_-]?code|login[_-]?name|account|operator[_-]?id|dlvperson[_-]?no|dlvpersonid|工号)/i;
+  var KEY_ADDR_RE = /(addr|address|street|detail[_-]?loc|withdrawaladdr|地址)/i;
+  var KEY_WAYBILL_RE = /(waybill|mail[_-]?no|track[_-]?no|order[_-]?no|bill[_-]?no|express[_-]?no|maillist|运单|单号)/i;
+  var KEY_PERSON_RE = /((user|staff|emp|dlv|deliver|sign|sender|receiver|cust|real|true|nick|oper|create|update|contact|link).*(name|linker)|^name$|^namecn$|^cnname$|姓名|投递员|签收人|收件人|寄件人)/i;
+  var KEY_PERSON_ALLOW_RE = /(roadseg|template|model|file|org|dept|product|type|city|province|district|brand|class|tag|btn|menu|carline|exchange|stack|warehouse|system|host|server|app|page|module|bizproduct|baseproduct)/i;
+  var KEY_TS_RE = /(time|date|ts|timestamp|gmt|created|modified|occur|_datetime)/i;
+
+  function createSessionRedactor() {
+    var maps = Object.create(null);
+    var counters = Object.create(null);
+    var stats = {
+      credentials: 0,
+      headers: 0,
+      phones: 0,
+      idCards: 0,
+      persons: 0,
+      staffIds: 0,
+      addresses: 0,
+      waybills: 0,
+      localPaths: 0,
+      binaries: 0,
+    };
+
+    function bump(k) {
+      stats[k] = (stats[k] || 0) + 1;
+    }
+
+    function mapToken(category, raw, formatter) {
+      var s = String(raw == null ? '' : raw).trim();
+      if (!s) return s;
+      if (!maps[category]) {
+        maps[category] = Object.create(null);
+        counters[category] = 0;
+      }
+      if (!Object.prototype.hasOwnProperty.call(maps[category], s)) {
+        counters[category] += 1;
+        maps[category][s] = formatter(counters[category], s);
+      }
+      return maps[category][s];
+    }
+
+    function isAlreadyPlaceholder(s) {
+      return /^<[A-Z_]+(?:_\d+)?(?::[^>]*)?>$/.test(s) || /^130\*{4}\d{4}$/.test(s);
+    }
+
+    function isLikelyMsTimestamp(s, keyName) {
+      if (!/^1[6-9]\d{11}$/.test(s)) return false;
+      if (keyName && KEY_WAYBILL_RE.test(keyName)) return false;
+      return true;
+    }
+
+    function maskPhone(raw) {
+      var s = String(raw || '').trim();
+      if (!s || isAlreadyPlaceholder(s)) return s;
+      bump('phones');
+      return mapToken('phone', s, function (idx) {
+        return '130****' + String(idx).padStart(4, '0');
+      });
+    }
+
+    function maskWaybill(raw) {
+      var s = String(raw || '').trim();
+      if (!s || isAlreadyPlaceholder(s)) return s;
+      bump('waybills');
+      var fmt = /^\d+$/.test(s) ? 'digits' : 'alnum';
+      return mapToken('waybill', s, function (idx) {
+        return '<WAYBILL_' + idx + ':len=' + s.length + ',fmt=' + fmt + '>';
+      });
+    }
+
+    function maskPerson(raw) {
+      var s = String(raw || '').trim();
+      if (!s || isAlreadyPlaceholder(s)) return s;
+      if (/^(-?请选择-?|全部|无|null|undefined)$/i.test(s)) return s;
+      bump('persons');
+      // 兼容 "姓名-工号" 格式（如 张三-7100...）
+      var pair = s.match(/^([^\d\-]{1,12})-(\d{5,20})$/);
+      if (pair) {
+        var pName = mapToken('person', pair[1], function (idx) { return '<PERSON_' + idx + '>'; });
+        bump('staffIds');
+        var pId = mapToken('staffId', pair[2], function (idx) { return '<STAFFID_' + idx + ':len=' + pair[2].length + '>'; });
+        return pName + '-' + pId;
+      }
+      return mapToken('person', s, function (idx) { return '<PERSON_' + idx + '>'; });
+    }
+
+    function maskStaffId(raw) {
+      var s = String(raw || '').trim();
+      if (!s || isAlreadyPlaceholder(s)) return s;
+      bump('staffIds');
+      return mapToken('staffId', s, function (idx) {
+        return '<STAFFID_' + idx + ':len=' + s.length + '>';
+      });
+    }
+
+    function maskIdCard(raw) {
+      var s = String(raw || '').trim();
+      if (!s || isAlreadyPlaceholder(s)) return s;
+      bump('idCards');
+      return mapToken('idCard', s, function (idx) {
+        return '<IDCARD_' + idx + ':len=' + s.length + '>';
+      });
+    }
+
+    function maskAddr(raw) {
+      var s = String(raw || '').trim();
+      if (!s || isAlreadyPlaceholder(s)) return s;
+      bump('addresses');
+      return mapToken('addr', s, function (idx) {
+        return '<ADDR_' + idx + ':len=' + s.length + '>';
+      });
+    }
+
+    function maskCred(raw) {
+      var s = String(raw == null ? '' : raw);
+      if (!s || isAlreadyPlaceholder(s)) return s;
+      bump('credentials');
+      return '<CRED:len=' + s.length + '>';
+    }
+
+    function redactCookieHeader(val, isSetCookie) {
+      var s = String(val || '');
+      if (!s) return s;
+      bump('headers');
+      if (isSetCookie) {
+        var parts = s.split(';');
+        var first = parts[0] || '';
+        var eq = first.indexOf('=');
+        if (eq > 0) {
+          var ckName = first.slice(0, eq).trim();
+          var ckVal = first.slice(eq + 1).trim();
+          parts[0] = ckName + '=<REDACTED:' + ckVal.length + '>';
+        } else {
+          parts[0] = '<REDACTED>';
+        }
+        return parts.join(';');
+      }
+      return s
+        .split(';')
+        .map(function (seg) {
+          var t = seg.trim();
+          if (!t) return '';
+          var eq = t.indexOf('=');
+          if (eq <= 0) return '<REDACTED>';
+          var k = t.slice(0, eq).trim();
+          var v = t.slice(eq + 1).trim();
+          return k + '=<REDACTED:' + v.length + '>';
+        })
+        .filter(Boolean)
+        .join('; ');
+    }
+
+    function redactUrl(urlStr) {
+      var s = String(urlStr || '');
+      if (!s) return s;
+      // 处理 ;jsessionid=xxx 路径参数
+      s = s.replace(/(;jsessionid=)([^;?\s"'<>]+)/gi, function (_, pfx, v) {
+        bump('credentials');
+        return pfx + '<CRED:len=' + v.length + '>';
+      });
+      var qIdx = s.indexOf('?');
+      if (qIdx === -1) return s;
+      var base = s.slice(0, qIdx);
+      var query = s.slice(qIdx + 1);
+      var pairs = query.split('&').map(function (pair) {
+        if (!pair) return '';
+        var eq = pair.indexOf('=');
+        if (eq === -1) return pair;
+        var rawK = pair.slice(0, eq);
+        var rawV = pair.slice(eq + 1);
+        var k = safeDecode(rawK);
+        var v = safeDecode(rawV);
+        if (KEY_CRED_RE.test(k)) {
+          return rawK + '=' + encodeURIComponent(maskCred(v));
+        }
+        if (KEY_MOBILE_RE.test(k)) {
+          return rawK + '=' + encodeURIComponent(maskPhone(v));
+        }
+        if (KEY_WAYBILL_RE.test(k)) {
+          return rawK + '=' + encodeURIComponent(redactCommaList(v, maskWaybill));
+        }
+        if (KEY_PERSON_RE.test(k) && !KEY_PERSON_ALLOW_RE.test(k)) {
+          return rawK + '=' + encodeURIComponent(maskPerson(v));
+        }
+        // 保留瑞数动态参数名但打码超长动态令牌
+        if (v.length >= 24 && /^[A-Za-z0-9._~+\/-]+$/.test(v) && !/^https?:\/\//i.test(v)) {
+          return rawK + '=' + encodeURIComponent('<WAF_OR_SIG:len=' + v.length + '>');
+        }
+        return rawK + '=' + encodeURIComponent(redactText(v, k));
+      });
+      return base + '?' + pairs.join('&');
+    }
+
+    function safeDecode(s) {
+      try {
+        return decodeURIComponent(String(s).replace(/\+/g, ' '));
+      } catch (e) {
+        return String(s);
+      }
+    }
+
+    function redactCommaList(val, fn) {
+      var s = String(val || '');
+      if (s.indexOf(',') === -1) return fn(s);
+      return s
+        .split(',')
+        .map(function (item) {
+          var t = item.trim();
+          return t ? fn(t) : '';
+        })
+        .join(',');
+    }
+
+    function redactHeaders(headersList) {
+      if (!Array.isArray(headersList)) return [];
+      return headersList.map(function (h) {
+        var name = String((h && h.name) || '');
+        var val = String((h && h.value) || '');
+        var lower = name.toLowerCase();
+        if (lower === 'cookie') {
+          return { name: name, value: redactCookieHeader(val, false) };
+        }
+        if (lower === 'set-cookie') {
+          return { name: name, value: redactCookieHeader(val, true) };
+        }
+        if (lower === 'location' || lower === 'referer') {
+          return { name: name, value: redactUrl(val) };
+        }
+        if (HEADER_CRED_RE.test(lower)) {
+          bump('headers');
+          return { name: name, value: '<CRED:len=' + val.length + '>' };
+        }
+        return { name: name, value: redactText(val, lower) };
+      });
+    }
+
+    function redactText(text, keyHint) {
+      var s = String(text == null ? '' : text);
+      if (!s || isAlreadyPlaceholder(s)) return s;
+
+      // 1. JWT
+      s = s.replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, function (m) {
+        bump('credentials');
+        return '<JWT:len=' + m.length + '>';
+      });
+
+      // 2. Bearer / Basic Auth
+      s = s.replace(/\b(Bearer|Basic)\s+([A-Za-z0-9._~+/=-]{8,})/gi, function (_, scheme, tok) {
+        bump('credentials');
+        return scheme + ' <CRED:len=' + tok.length + '>';
+      });
+
+      // 3. URL 内 CAS ticket / jsessionid
+      s = s.replace(/(;jsessionid=)([^;?\s"'<>]+)/gi, function (_, p, v) {
+        bump('credentials');
+        return p + '<CRED:len=' + v.length + '>';
+      });
+      s = s.replace(/([?&](?:ticket|ST|token|access_token)=)([^&\s"'<>]+)/gi, function (_, p, v) {
+        bump('credentials');
+        return p + '<CRED:len=' + v.length + '>';
+      });
+
+      // 4. 18 位中国身份证号
+      s = s.replace(/(^|[^\d])([1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx])(?=$|[^\d])/g, function (_, pfx, id) {
+        return pfx + maskIdCard(id);
+      });
+
+      // 5. 已部分脱敏的手机号或完整 11 位手机号（避免切中 13 位时间戳）
+      s = s.replace(/(^|[^\d])(1[3-9]\d\*{4}\d{4}|\*{6,8}\d{4})(?=$|[^\d])/g, function (_, pfx, ph) {
+        if (/^130\*{4}\d{4}$/.test(ph)) return pfx + ph;
+        return pfx + maskPhone(ph);
+      });
+      if (!keyHint || !KEY_TS_RE.test(keyHint)) {
+        s = s.replace(/(^|[^\d])(1[3-9]\d{9})(?=$|[^\d])/g, function (_, pfx, ph) {
+          return pfx + maskPhone(ph);
+        });
+      }
+
+      // 6. 典型中文用户信息上下文（必须在通用长数字替换前执行，并兼容 HTML 内夹杂标签与 &nbsp;）
+      s = s.replace(/(投递员|当前用户|操作员|登录用户|欢迎您?)(\s*[:：]?(?:\s|<[^>]+>|&nbsp;)*)(\d{5,20})((?:\s|&nbsp;)+)([\u4e00-\u9fa5]{2,4})(?=$|[\s<,，。;；）)])/g, function (_, lbl, sep, id, sp, name) {
+        return lbl + sep + maskStaffId(id) + sp + maskPerson(name);
+      });
+      s = s.replace(/(投递员|当前用户|操作员|登录用户|欢迎您?|收件人|寄件人|签收人|联系人|客户姓名|姓名|经办人|审批人|申请人|提交人|制单人)(\s*[:：]?(?:\s|<[^>]+>|&nbsp;)*)([\u4e00-\u9fa5]{2,4})(?=$|[\s<,，。;；）)])/g, function (_, lbl, sep, name) {
+        return lbl + sep + maskPerson(name);
+      });
+      s = s.replace(/([\u4e00-\u9fa5]{2,4})-([\d*]{6,20})(?=$|[^A-Za-z0-9*])/g, function (_, name, id) {
+        var pName = mapToken('person', name, function (idx) { bump('persons'); return '<PERSON_' + idx + '>'; });
+        var pId = mapToken('staffId', id, function (idx) { bump('staffIds'); return '<STAFFID_' + idx + ':len=' + id.length + '>'; });
+        return pName + '-' + pId;
+      });
+
+      // 6.5 自由文本中文详细地址（覆盖 HTML 表格与非标准/截断文本）
+      s = s.replace(/[\u4e00-\u9fa5]{2,8}(?:省|自治区|市)[\u4e00-\u9fa5]{1,8}(?:市|区|县|旗)[\u4e00-\u9fa5A-Za-z0-9*（）()-]{3,60}(?:路|街|道|巷|村|园|大厦|广场|小区|号|楼|室|云仓|仓)[\u4e00-\u9fa5A-Za-z0-9*#（）()-]{0,40}/g, function (addr) {
+        return maskAddr(addr);
+      });
+
+      // 7. 字母数字混合运单号（EMS/顺丰/京东等）
+      s = s.replace(/\b(?:[A-Z]{2}\d{9,14}[A-Z]{0,2}|(?:SF|JD|YT|ZT|ST|YD)\d{10,15})\b/g, function (wb) {
+        return maskWaybill(wb);
+      });
+
+      // 8. 11~16 位纯数字（显式保护 13 位毫秒时间戳 1[6-9]\d{11}）
+      s = s.replace(/(^|[^\d])(\d{11,16})(?=$|[^\d])/g, function (_, pfx, num) {
+        if (isLikelyMsTimestamp(num, keyHint)) return pfx + num;
+        if (keyHint && KEY_TS_RE.test(keyHint)) return pfx + num;
+        return pfx + maskWaybill(num);
+      });
+
+      // 9. 本机 Windows 绝对路径
+      s = s.replace(/[A-Za-z]:\\(?:[^\s"'<>|*?]+\\)+[^\s"'<>|*?]+/g, function () {
+        bump('localPaths');
+        return '<LOCAL_PATH>';
+      });
+
+      return s;
+    }
+
+    function redactValueByKey(key, val) {
+      if (val === null || val === undefined) return val;
+      if (typeof val === 'boolean') return val;
+      if (typeof val === 'number') {
+        var ns = String(val);
+        if (isLikelyMsTimestamp(ns, key)) return val;
+        if (KEY_MOBILE_RE.test(key) && /^1[3-9]\d{9}$/.test(ns)) return maskPhone(ns);
+        if (KEY_STAFFID_RE.test(key) && ns.length >= 5) return maskStaffId(ns);
+        if (KEY_WAYBILL_RE.test(key) && ns.length >= 8) return maskWaybill(ns);
+        return val;
+      }
+      if (Array.isArray(val)) {
+        return val.map(function (item) {
+          return redactValueByKey(key, item);
+        });
+      }
+      if (typeof val === 'object') {
+        return redactJson(val);
+      }
+
+      var s = String(val);
+      if (!s) return s;
+
+      // 嵌套 JSON 字符串（如 form 字段 maillist="[...]"）
+      var trimmed = s.trim();
+      if ((trimmed.charAt(0) === '{' && trimmed.charAt(trimmed.length - 1) === '}') ||
+          (trimmed.charAt(0) === '[' && trimmed.charAt(trimmed.length - 1) === ']')) {
+        try {
+          var parsedNested = JSON.parse(trimmed);
+          if (parsedNested && typeof parsedNested === 'object') {
+            return JSON.stringify(redactJson(parsedNested));
+          }
+        } catch (e) {}
+      }
+
+      if (KEY_CRED_RE.test(key)) return maskCred(s);
+      if (KEY_IDCARD_RE.test(key)) return maskIdCard(s);
+      if (KEY_MOBILE_RE.test(key)) return maskPhone(s);
+      if (KEY_STAFFID_RE.test(key)) return maskStaffId(s);
+      if (KEY_ADDR_RE.test(key)) return maskAddr(s);
+      if (KEY_WAYBILL_RE.test(key)) return redactCommaList(s, maskWaybill);
+      if (KEY_PERSON_RE.test(key) && !KEY_PERSON_ALLOW_RE.test(key)) {
+        return redactCommaList(s, maskPerson);
+      }
+      return redactText(s, key);
+    }
+
+    function redactJson(obj) {
+      if (obj === null || obj === undefined || typeof obj !== 'object') {
+        return typeof obj === 'string' ? redactText(obj) : obj;
+      }
+      if (Array.isArray(obj)) {
+        return obj.map(function (el) { return redactJson(el); });
+      }
+      var out = {};
+      var keys = Object.keys(obj);
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        var v = obj[k];
+        // 若对象键本身是长单号（如 {"9800000000001": "1"} 这种以单号为键的批量结果字典）
+        var outKey = /^(?:\d{11,16}|[A-Z]{2}\d{9,14}[A-Z]{0,2})$/.test(k) && !isLikelyMsTimestamp(k)
+          ? maskWaybill(k)
+          : k;
+        out[outKey] = redactValueByKey(k, v);
+      }
+      return out;
+    }
+
+    function parseAndRedactForm(rawBody) {
+      var s = String(rawBody || '');
+      if (!s) return { params: {}, encoded: '' };
+      var params = {};
+      var outPairs = [];
+      var parts = s.split('&');
+      for (var i = 0; i < parts.length; i++) {
+        if (!parts[i]) continue;
+        var eq = parts[i].indexOf('=');
+        var rawK = eq === -1 ? parts[i] : parts[i].slice(0, eq);
+        var rawV = eq === -1 ? '' : parts[i].slice(eq + 1);
+        var k = safeDecode(rawK);
+        var v = safeDecode(rawV);
+        var cleanV = redactValueByKey(k, v);
+        params[k] = cleanV;
+        outPairs.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(cleanV)));
+      }
+      return { params: params, encoded: outPairs.join('&') };
+    }
+
+    function redactMultipart(rawBody, contentType) {
+      var m = String(contentType || '').match(/boundary=([^;\s"]+|"[^"]+")/i);
+      if (!m) {
+        bump('binaries');
+        return '<MULTIPART_OMITTED:len=' + String(rawBody || '').length + '>';
+      }
+      var boundary = m[1].replace(/^"|"$/g, '');
+      var parts = String(rawBody || '').split('--' + boundary);
+      var out = [];
+      for (var i = 0; i < parts.length; i++) {
+        var part = parts[i];
+        if (!part || part.trim() === '--') continue;
+        var sepIdx = part.indexOf('\r\n\r\n');
+        var sepLen = 4;
+        if (sepIdx === -1) {
+          sepIdx = part.indexOf('\n\n');
+          sepLen = 2;
+        }
+        if (sepIdx === -1) continue;
+        var hdr = part.slice(0, sepIdx);
+        var val = part.slice(sepIdx + sepLen).replace(/\r?\n$/, '');
+        var nameM = hdr.match(/name="([^"]+)"/i);
+        var fileM = hdr.match(/filename="([^"]*)"/i);
+        var name = nameM ? nameM[1] : 'field_' + i;
+        if (fileM) {
+          bump('binaries');
+          out.push(name + '=<FILE_OMITTED:len=' + val.length + '>');
+        } else {
+          out.push(name + '=' + String(redactValueByKey(name, val)));
+        }
+      }
+      return out.join('\n');
+    }
+
+    function redactBody(rawBody, contentType) {
+      if (rawBody === null || rawBody === undefined) return { kind: 'empty', value: '' };
+      var s = String(rawBody);
+      if (!s) return { kind: 'empty', value: '' };
+      var ct = String(contentType || '').toLowerCase();
+
+      if (ct.indexOf('multipart/form-data') !== -1) {
+        return { kind: 'multipart', value: redactMultipart(s, ct) };
+      }
+
+      if (ct.indexOf('application/x-www-form-urlencoded') !== -1 ||
+          (!ct && s.indexOf('=') !== -1 && s.trim().charAt(0) !== '{' && s.trim().charAt(0) !== '[' && s.trim().charAt(0) !== '<')) {
+        var f = parseAndRedactForm(s);
+        return { kind: 'form', params: f.params, value: f.encoded };
+      }
+
+      var trimmed = s.trim();
+      if (ct.indexOf('json') !== -1 || trimmed.charAt(0) === '{' || trimmed.charAt(0) === '[' ||
+          (trimmed.charAt(0) === '"' && trimmed.charAt(trimmed.length - 1) === '"')) {
+        try {
+          var parsed = JSON.parse(trimmed);
+          if (parsed !== null && typeof parsed === 'object') {
+            return { kind: 'json', value: redactJson(parsed) };
+          }
+          if (typeof parsed === 'string') {
+            return { kind: 'json_string', value: redactText(parsed) };
+          }
+        } catch (e) {}
+      }
+
+      return { kind: 'text', value: redactText(s) };
+    }
+
+    return {
+      redactUrl: redactUrl,
+      redactHeaders: redactHeaders,
+      redactText: redactText,
+      redactJson: redactJson,
+      redactValueByKey: redactValueByKey,
+      parseAndRedactForm: parseAndRedactForm,
+      redactBody: redactBody,
+      maskPerson: maskPerson,
+      maskStaffId: maskStaffId,
+      maskPhone: maskPhone,
+      maskWaybill: maskWaybill,
+      maskIdCard: maskIdCard,
+      maskAddr: maskAddr,
+      getStats: function () { return Object.assign({}, stats); },
+    };
+  }
+
+  // 第 5 层：导出前独立硬门禁（扫描所有待输出文件，拦截任何未脱敏高危残留）
+  var HARD_GATE_RULES = [
+    { kind: 'JWT', re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g },
+    { kind: 'RAW_COOKIE', re: /"(?:cookie|set-cookie)"\s*:\s*"[^"]*(?:JSESSIONID|TGC|SESSION|FSSBB)[^"=]*=(?!<REDACTED)[^";\s]{6,}/gi },
+    { kind: 'CAS_TICKET', re: /[?&](?:ticket|ST)=(?!<CRED)ST-[A-Za-z0-9._-]{8,}/gi },
+    { kind: 'RAW_PASSWORD', re: /(?:^|[&{,\s"])(?:password|passwd|pwd)(?:"\s*:\s*"|=)(?!<CRED|<REDACTED)[^&"\s,}{]{4,}/gi },
+    { kind: 'IDCARD', re: /(?:^|[^\d])([1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx])(?=$|[^\d])/g },
+    { kind: 'RAW_MOBILE', re: /(?:^|[^\d])(1[3-9]\d{9})(?=$|[^\d])/g },
+    { kind: 'LOCAL_PATH', re: /[A-Za-z]:\\(?:Users|Documents|Desktop|code)\\[^\s"'<>]+/gi },
+  ];
+
+  // 对业务 JS 仅扫描高置信凭据（不因正常代码里的常量数字阻断）
+  var SCRIPT_SECRET_RULES = [
+    { kind: 'JWT', re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g },
+    { kind: 'HARDCODED_SECRET', re: /(?:secretKey|appSecret|privateKey|accessKeySecret|Authorization)\s*[:=]\s*["'][A-Za-z0-9+/=_-]{16,}["']/gi },
+  ];
+
+  function auditFiles(filesMap) {
+    var blockers = [];
+    var scriptWarnings = [];
+    filesMap.forEach(function (content, relPath) {
+      if (typeof content !== 'string') return;
+      if (relPath === '00-MANIFEST.json') return;
+      var isBizScript = relPath.indexOf('04-BIZ-SCRIPTS/') === 0 && relPath.slice(-3) === '.js';
+      var rules = isBizScript ? SCRIPT_SECRET_RULES : HARD_GATE_RULES;
+      var lines = content.split(/\r?\n/);
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        for (var r = 0; r < rules.length; r++) {
+          var rule = rules[r];
+          rule.re.lastIndex = 0;
+          var m = rule.re.exec(line);
+          if (m) {
+            var hit = {
+              file: relPath,
+              line: i + 1,
+              kind: rule.kind,
+              snippet: m[0].slice(0, 60),
+            };
+            if (isBizScript) {
+              if (scriptWarnings.length < 30) scriptWarnings.push(hit);
+            } else {
+              if (blockers.length < 50) blockers.push(hit);
+            }
+          }
+        }
+      }
+    });
+    return {
+      passed: blockers.length === 0,
+      blockers: blockers,
+      scriptWarnings: scriptWarnings,
+    };
+  }
+
+  function scrubBlockersInFiles(filesMap) {
+    var r = createSessionRedactor();
+    filesMap.forEach(function (content, relPath) {
+      if (typeof content !== 'string') return;
+      if (relPath === '00-MANIFEST.json' || (relPath.indexOf('04-BIZ-SCRIPTS/') === 0 && relPath.slice(-3) === '.js')) return;
+      var cleaned = r.redactText(content);
+      cleaned = cleaned.replace(/(password|passwd|pwd)([=:]\s*"?)(?!<CRED)([^&"\s,}{]{4,})/gi, '$1$2<CRED>');
+      filesMap.set(relPath, cleaned);
+    });
+    return auditFiles(filesMap);
+  }
+
+  return {
+    createSessionRedactor: createSessionRedactor,
+    auditFiles: auditFiles,
+    scrubBlockersInFiles: scrubBlockersInFiles,
+  };
+});
+
+</script>
+<!-- core/filter.js -->
+<script>
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.AiPackFilter = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var STATIC_EXT_RE = /\.(png|jpe?g|gif|webp|ico|bmp|svg|woff2?|ttf|eot|otf|css|map|mp3|mp4|wav|pdf|zip|rar)(\?|$)/i;
+  var HEARTBEAT_RE = /(heartbeat|ping|keepalive|isticketexpired|recvindexmsgs|recvlistajax|bulletin|sockjs|__webpack_hmr|favicon\.ico)/i;
+
+  var VENDOR_PATTERNS = [
+    { name: 'jquery', re: /(?:^|\/)(?:jquery|zepto)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'bootstrap', re: /(?:^|\/)bootstrap(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'vue', re: /(?:^|\/)(?:vue|vuex|vue-router)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'react', re: /(?:^|\/)(?:react|react-dom|redux)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'element-ui', re: /(?:^|\/)(?:element-ui|element-plus|iview|vant|antd)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'echarts', re: /(?:^|\/)(?:echarts|highcharts|chart|d3)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'lodash', re: /(?:^|\/)(?:lodash|underscore|ramda)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'moment', re: /(?:^|\/)(?:moment|dayjs|date-fns)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'axios', re: /(?:^|\/)(?:axios|superagent)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'layui-layer', re: /(?:^|\/)(?:layui|layer|laydate|jbox|select2|ztree|easyui|datatables|wdatepicker|My97DatePicker)(?:[-._][\w.-]+)?(?:\.min)?\.js$/i },
+    { name: 'chunk-vendors', re: /(?:^|\/)(?:chunk-vendors|vendors|vendor|polyfill|runtime|manifest|common-lib|lib)[.~-]?[a-f0-9]*\.js$/i },
+    { name: 'ruishu-waf', re: /(?:^|\/)(?:[0-9a-f]{6,}|[A-Za-z0-9]{10,}\.[0-9a-f]{6,})\.js$/i },
+  ];
+
+  var VENDOR_HEADER_RE = /jQuery JavaScript Library|Bootstrap v\d|Vue\.js v\d|React v\d|Element UI|ECharts|Select2|jBox|My97DatePicker|lodash|Moment\.js|axios v\d|__webpack_require__.*chunk-vendors/i;
+  var BIZ_KEYWORDS_RE = /(\$\.ajax|XMLHttpRequest|fetch\s*\(|resCode|resMsg|resMess|A00001|B00001|waybill|query|submit|confirm|save|update|delete|batch|export|print)/i;
+
+  function stripQuery(url) {
+    return String(url || '').split('#')[0].split('?')[0];
+  }
+
+  function pathnameOf(url) {
+    try {
+      return new URL(url).pathname || '/';
+    } catch (e) {
+      return stripQuery(url);
+    }
+  }
+
+  function isStaticAsset(url, mimeType, resourceType) {
+    var rt = String(resourceType || '').toLowerCase();
+    if (rt === 'image' || rt === 'font' || rt === 'stylesheet' || rt === 'media') return true;
+    var mime = String(mimeType || '').toLowerCase();
+    if (/^(image|font|audio|video)\/|text\/css/.test(mime)) return true;
+    return STATIC_EXT_RE.test(stripQuery(url));
+  }
+
+  function isHeartbeat(url) {
+    return HEARTBEAT_RE.test(pathnameOf(url));
+  }
+
+  function isLikelyApiRequest(req) {
+    var url = String((req && req.url) || '');
+    var rt = String((req && req.resourceType) || '').toLowerCase();
+    var mime = String((req && req.respMimeType) || '').toLowerCase();
+    var method = String((req && req.method) || 'GET').toUpperCase();
+
+    if (isStaticAsset(url, mime, rt)) return false;
+    if (isHeartbeat(url)) return false;
+    if (/\.js(\?|$)/i.test(stripQuery(url))) return false;
+    if (rt === 'xhr' || rt === 'fetch') return true;
+
+    // 兼容 HAR 未标 _resourceType 的情况：检查请求头 X-Requested-With 或 JSON/文本业务响应
+    var hdrs = Array.isArray(req && req.reqHeaders) ? req.reqHeaders : [];
+    for (var i = 0; i < hdrs.length; i++) {
+      if (String(hdrs[i].name || '').toLowerCase() === 'x-requested-with' &&
+          String(hdrs[i].value || '').toLowerCase() === 'xmlhttprequest') {
+        return true;
+      }
+    }
+    if (mime.indexOf('application/json') !== -1) return true;
+    if (method === 'POST' || method === 'PUT' || method === 'DELETE' || method === 'PATCH') {
+      // 排除纯表单导航页如果返回大段完整 HTML 且不含业务接口路径
+      if (mime.indexOf('text/html') !== -1 && String((req && req.respBody) || '').length > 5000 &&
+          /\/cas\/login/i.test(url)) {
+        return false;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function classifyScript(url, content) {
+    var cleanPath = pathnameOf(url);
+    var text = String(content || '');
+
+    for (var i = 0; i < VENDOR_PATTERNS.length; i++) {
+      if (VENDOR_PATTERNS[i].re.test(cleanPath)) {
+        return { keep: false, reason: 'vendor:' + VENDOR_PATTERNS[i].name };
+      }
+    }
+    if (/\/(?:static|assets|public|js)\/(?:jquery|bootstrap|common|plugins?|lib|libs|vendor|third|select2|jbox|layer|layui|My97DatePicker|ztree|easyui)\//i.test(cleanPath)) {
+      return { keep: false, reason: 'vendor:path_dir' };
+    }
+    if (VENDOR_HEADER_RE.test(text.slice(0, 1200))) {
+      return { keep: false, reason: 'vendor:header_signature' };
+    }
+    // 检测瑞数等高混淆超长单行脚本
+    if (text.indexOf('$_ts') !== -1 && text.indexOf('$_ts.nsd') !== -1) {
+      return { keep: false, reason: 'waf:ruishu_loader' };
+    }
+    var lines = text.split(/\r?\n/);
+    if (text.length > 200000 && lines.length < 15 && !BIZ_KEYWORDS_RE.test(text.slice(0, 8000))) {
+      return { keep: false, reason: 'vendor:minified_bundle' };
+    }
+    if (!text.trim()) {
+      return { keep: false, reason: 'empty_body' };
+    }
+    return { keep: true, reason: 'business' };
+  }
+
+  function normalizeApiPath(url) {
+    var p = pathnameOf(url);
+    // 剥离 ;jsessionid=...
+    p = p.replace(/;jsessionid=[^/?]+/gi, '');
+    // 把路径中明显纯数字长 ID / UUID 归一化为 {id}，避免接口聚类爆炸
+    p = p
+      .replace(/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\/|$)/gi, '/{uuid}')
+      .replace(/\/\d{6,}(?=\/|$)/g, '/{id}');
+    return p || '/';
+  }
+
+  return {
+    stripQuery: stripQuery,
+    pathnameOf: pathnameOf,
+    isStaticAsset: isStaticAsset,
+    isHeartbeat: isHeartbeat,
+    isLikelyApiRequest: isLikelyApiRequest,
+    classifyScript: classifyScript,
+    normalizeApiPath: normalizeApiPath,
+  };
+});
+
+</script>
+<!-- core/html_slimmer.js -->
+<script>
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.AiPackHtmlSlimmer = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  function foldLongTbody(html) {
+    return html.replace(/(<tbody\b[^>]*>)([\s\S]*?)(<\/tbody>)/gi, function (_, open, inner, close) {
+      var rows = inner.match(/<tr\b[\s\S]*?<\/tr>/gi);
+      if (!rows || rows.length <= 5) return open + inner + close;
+      var kept = rows.slice(0, 3).join('\n');
+      return open + '\n' + kept + '\n<!-- omitted ' + (rows.length - 3) + ' table rows -->\n' + close;
+    });
+  }
+
+  function foldLongSelect(html) {
+    return html.replace(/(<select\b[^>]*>)([\s\S]*?)(<\/select>)/gi, function (_, open, inner, close) {
+      var opts = inner.match(/<option\b[\s\S]*?<\/option>/gi);
+      if (!opts || opts.length <= 30) return open + inner + close;
+      var kept = [];
+      var seen = Object.create(null);
+      for (var i = 0; i < opts.length; i++) {
+        var keep = i < 10 || i === opts.length - 1 || /\bselected\b/i.test(opts[i]);
+        if (keep && !seen[i]) {
+          seen[i] = true;
+          kept.push(opts[i]);
+        }
+      }
+      var omitted = opts.length - kept.length;
+      return open + '\n' + kept.join('\n') + '\n<!-- omitted ' + omitted + ' options -->\n' + close;
+    });
+  }
+
+  function redactInputValues(html, redactor) {
+    return html.replace(/<input\b[^>]*>/gi, function (tag) {
+      var typeM = tag.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      var inputType = (typeM ? (typeM[1] || typeM[2] || typeM[3] || '') : 'text').toLowerCase();
+      if (inputType === 'button' || inputType === 'submit' || inputType === 'reset' || inputType === 'checkbox' || inputType === 'radio') {
+        return tag;
+      }
+      var nameM = tag.match(/\b(?:name|id)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      var keyHint = nameM ? (nameM[1] || nameM[2] || nameM[3] || '') : '';
+      return tag.replace(/\bvalue\s*=\s*(?:"([^"]*)"|'([^']*)')/i, function (full, v1, v2) {
+        var val = v1 !== undefined ? v1 : v2;
+        if (!val) return full;
+        if (inputType === 'password') {
+          return 'value="<CRED:len=' + val.length + '>"';
+        }
+        var clean = redactor ? String(redactor.redactValueByKey(keyHint || 'input_val', val)) : val;
+        return 'value="' + clean.replace(/"/g, '&quot;') + '"';
+      });
+    });
+  }
+
+  function redactDataAttributes(html, redactor) {
+    if (!redactor) return html;
+    return html.replace(/\bdata-([a-z0-9_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi, function (full, rawKey, v1, v2) {
+      var val = v1 !== undefined ? v1 : v2;
+      if (!val) return full;
+      var normKey = String(rawKey).replace(/-/g, '_');
+      var clean = String(redactor.redactValueByKey(normKey, val));
+      return 'data-' + rawKey + '="' + clean.replace(/"/g, '&quot;') + '"';
+    });
+  }
+
+  function extractInlineScripts(html) {
+    var out = [];
+    var re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+    var m;
+    var idx = 0;
+    while ((m = re.exec(String(html || ''))) !== null) {
+      var attrs = m[1] || '';
+      if (/\bsrc\s*=/i.test(attrs)) continue;
+      var code = (m[2] || '').trim();
+      if (code.length < 16) continue;
+      // 排除明显瑞数内联混淆块
+      if (code.indexOf('$_ts=') !== -1 || code.indexOf('$_ts.nsd') !== -1) continue;
+      idx += 1;
+      out.push({ index: idx, content: code });
+    }
+    return out;
+  }
+
+  function slimHtml(rawHtml, redactor, maxBytes) {
+    var limit = maxBytes || 80000;
+    var s = String(rawHtml || '');
+    if (!s) return { html: '', truncated: false };
+
+    // 1. 剥离 <script> / <style> / <svg> / HTML 注释
+    s = s
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<script\b[\s\S]*?<\/script>/gi, '')
+      .replace(/<style\b[\s\S]*?<\/style>/gi, '')
+      .replace(/<svg\b[\s\S]*?<\/svg>/gi, '<!-- svg omitted -->')
+      .replace(/\s+style\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
+      .replace(/\s+data-v-[a-z0-9]+(?:="[^"]*")?/gi, '')
+      .replace(/data:image\/[a-z0-9+.-]+;base64,[A-Za-z0-9+/=]+/gi, '<DATA_IMAGE_OMITTED>');
+
+    // 2. 折叠长表格与超长下拉框
+    s = foldLongTbody(s);
+    s = foldLongSelect(s);
+
+    // 3. 脱敏表单输入框值、data-* 属性与正文 PII
+    if (redactor) {
+      s = redactInputValues(s, redactor);
+      s = redactDataAttributes(s, redactor);
+      s = redactor.redactText(s, 'html_body');
+    }
+
+    // 4. 压缩多余空白行
+    s = s.replace(/[ \t]+\r?\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+
+    // 5. 按标签边界软截断，避免破损 HTML
+    var truncated = false;
+    if (s.length > limit) {
+      truncated = true;
+      var cut = s.lastIndexOf('>', limit);
+      if (cut < limit * 0.5) cut = limit;
+      s = s.slice(0, cut + 1) + '\n<!-- TRUNCATED: original length ' + String(rawHtml || '').length + ' chars -->';
+    }
+
+    return { html: s, truncated: truncated };
+  }
+
+  return {
+    slimHtml: slimHtml,
+    extractInlineScripts: extractInlineScripts,
+  };
+});
+
+</script>
+<!-- core/zip_store.js -->
+<script>
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.AiPackZip = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var CRC_TABLE = (function () {
+    var tbl = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) {
+        c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      }
+      tbl[n] = c >>> 0;
+    }
+    return tbl;
+  })();
+
+  function crc32(bytes) {
+    var crc = 0xffffffff;
+    for (var i = 0; i < bytes.length; i++) {
+      crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function toUtf8Bytes(input) {
+    if (input instanceof Uint8Array) return input;
+    var str = String(input == null ? '' : input);
+    if (typeof TextEncoder !== 'undefined') {
+      return new TextEncoder().encode(str);
+    }
+    if (typeof Buffer !== 'undefined') {
+      return new Uint8Array(Buffer.from(str, 'utf8'));
+    }
+    throw new Error('当前环境缺少 TextEncoder/Buffer');
+  }
+
+  function dosDateTime(date) {
+    var d = date instanceof Date ? date : new Date();
+    var yr = Math.max(1980, d.getFullYear()) - 1980;
+    var dosTime = ((d.getHours() & 0x1f) << 11) | ((d.getMinutes() & 0x3f) << 5) | ((d.getSeconds() >> 1) & 0x1f);
+    var dosDate = ((yr & 0x7f) << 9) | (((d.getMonth() + 1) & 0x0f) << 5) | (d.getDate() & 0x1f);
+    return { dosTime: dosTime, dosDate: dosDate };
+  }
+
+  // 零依赖标准 ZIP（STORE 模式 + UTF-8 文件名标记 0x0800），兼容 Windows/Edge/Chrome/Python/7-Zip
+  function buildZip(filesMap, rootPrefix) {
+    var prefix = rootPrefix ? String(rootPrefix).replace(/\/+$/, '') + '/' : '';
+    var dt = dosDateTime(new Date());
+    var localParts = [];
+    var centralParts = [];
+    var offset = 0;
+    var count = 0;
+
+    filesMap.forEach(function (content, relPath) {
+      var nameStr = prefix + String(relPath).replace(/^\/+/, '').replace(/\\/g, '/');
+      var nameBytes = toUtf8Bytes(nameStr);
+      var dataBytes = toUtf8Bytes(content);
+      var crc = crc32(dataBytes);
+      var size = dataBytes.length;
+
+      // Local File Header (30 + nameLen)
+      var lh = new Uint8Array(30 + nameBytes.length);
+      var lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);      // version needed 2.0
+      lv.setUint16(6, 0x0800, true);  // UTF-8 filename flag
+      lv.setUint16(8, 0, true);       // compression: 0 (STORE)
+      lv.setUint16(10, dt.dosTime, true);
+      lv.setUint16(12, dt.dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, size, true);
+      lv.setUint32(22, size, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+
+      localParts.push(lh, dataBytes);
+
+      // Central Directory Header (46 + nameLen)
+      var ch = new Uint8Array(46 + nameBytes.length);
+      var cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, dt.dosTime, true);
+      cv.setUint16(14, dt.dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, size, true);
+      cv.setUint32(24, size, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+
+      centralParts.push(ch);
+      offset += lh.length + size;
+      count += 1;
+    });
+
+    var centralSize = 0;
+    for (var i = 0; i < centralParts.length; i++) centralSize += centralParts[i].length;
+
+    // End of Central Directory Record (22 bytes)
+    var eocd = new Uint8Array(22);
+    var ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, count, true);
+    ev.setUint16(10, count, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    var totalLen = offset + centralSize + 22;
+    var out = new Uint8Array(totalLen);
+    var pos = 0;
+    for (var l = 0; l < localParts.length; l++) {
+      out.set(localParts[l], pos);
+      pos += localParts[l].length;
+    }
+    for (var c = 0; c < centralParts.length; c++) {
+      out.set(centralParts[c], pos);
+      pos += centralParts[c].length;
+    }
+    out.set(eocd, pos);
+    return out;
+  }
+
+  return {
+    crc32: crc32,
+    buildZip: buildZip,
+  };
+});
+
+</script>
+<!-- core/compiler.js -->
+<script>
+(function (root, factory) {
+  'use strict';
+  var api = factory(
+    typeof module !== 'undefined' && module.exports ? require('./redactor.js') : root.AiPackRedactor,
+    typeof module !== 'undefined' && module.exports ? require('./filter.js') : root.AiPackFilter,
+    typeof module !== 'undefined' && module.exports ? require('./html_slimmer.js') : root.AiPackHtmlSlimmer
+  );
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.AiPackCompiler = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Redactor, Filter, Slimmer) {
+  'use strict';
+
+  var NOISE_HEADERS = {
+    'user-agent': 1, 'accept-language': 1, 'accept-encoding': 1, 'connection': 1,
+    'sec-ch-ua': 1, 'sec-ch-ua-mobile': 1, 'sec-ch-ua-platform': 1, 'sec-fetch-dest': 1,
+    'sec-fetch-mode': 1, 'sec-fetch-site': 1, 'sec-fetch-user': 1, 'upgrade-insecure-requests': 1,
+    'pragma': 1, 'cache-control': 1, 'content-length': 1, 'host': 1, 'origin': 1, 'dnt': 1,
+    'priority': 1, 'date': 1, 'server': 1, 'etag': 1, 'last-modified': 1, 'expires': 1,
+    'vary': 1, 'transfer-encoding': 1, 'keep-alive': 1, 'x-powered-by': 1,
+  };
+
+  function slugify(str, maxLen) {
+    var s = String(str || 'item')
+      .replace(/^https?:\/\/[^/]+/i, '')
+      .replace(/[?#].*$/, '')
+      .replace(/[^A-Za-z0-9._-]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    if (!s) s = 'index';
+    if (s.length > (maxLen || 72)) {
+      s = s.slice(s.length - (maxLen || 72));
+    }
+    return s;
+  }
+
+  function truncateString(str, headLen, tailLen) {
+    var s = String(str == null ? '' : str);
+    var h = headLen || 1500;
+    var t = tailLen || 200;
+    if (s.length <= h + t + 60) return s;
+    return s.slice(0, h) + '...<TRUNCATED:total=' + s.length + ' chars>...' + s.slice(s.length - t);
+  }
+
+  function shapeSig(val) {
+    if (val === null || val === undefined) return 'null';
+    if (typeof val !== 'object') return typeof val;
+    if (Array.isArray(val)) return 'arr:' + (val.length ? shapeSig(val[0]) : 'empty');
+    return Object.keys(val).sort().slice(0, 12).join(',');
+  }
+
+  function pruneValue(val, depth) {
+    var d = depth || 0;
+    if (val === null || val === undefined) return val;
+    if (typeof val === 'string') return truncateString(val, 1500, 200);
+    if (typeof val !== 'object') return val;
+    if (d > 6) return '<MAX_DEPTH>';
+
+    if (Array.isArray(val)) {
+      if (val.length <= 3) {
+        return val.map(function (x) { return pruneValue(x, d + 1); });
+      }
+      var kept = [pruneValue(val[0], d + 1), pruneValue(val[1], d + 1)];
+      var baseSig = shapeSig(val[0]);
+      var outlier = null;
+      for (var i = 2; i < val.length; i++) {
+        if (shapeSig(val[i]) !== baseSig) {
+          outlier = val[i];
+          break;
+        }
+      }
+      if (outlier) kept.push(pruneValue(outlier, d + 1));
+      kept.push({
+        __omitted_items__: val.length - kept.length,
+        __total_items__: val.length,
+      });
+      return kept;
+    }
+
+    var out = {};
+    var keys = Object.keys(val);
+    for (var k = 0; k < keys.length; k++) {
+      out[keys[k]] = pruneValue(val[keys[k]], d + 1);
+    }
+    return out;
+  }
+
+  function pickHeaders(redactedHeaders) {
+    var out = {};
+    for (var i = 0; i < (redactedHeaders || []).length; i++) {
+      var h = redactedHeaders[i];
+      var low = String(h.name || '').toLowerCase();
+      if (!low || NOISE_HEADERS[low]) continue;
+      if (low === 'cookie' || low === 'set-cookie') continue; // Cookie 键名放进 manifest，不重复刷屏
+      out[h.name] = h.value;
+    }
+    return out;
+  }
+
+  function extractQueryKeys(url) {
+    var qIdx = String(url || '').indexOf('?');
+    if (qIdx === -1) return [];
+    var q = String(url).slice(qIdx + 1).split('#')[0];
+    var keys = [];
+    var seen = Object.create(null);
+    q.split('&').forEach(function (pair) {
+      if (!pair) return;
+      var k = pair.split('=')[0];
+      try { k = decodeURIComponent(k); } catch (e) {}
+      if (k && !seen[k]) {
+        seen[k] = true;
+        keys.push(k);
+      }
+    });
+    return keys;
+  }
+
+  function extractHeaderValue(headers, targetLower) {
+    if (!Array.isArray(headers)) return '';
+    for (var i = 0; i < headers.length; i++) {
+      if (String(headers[i].name || '').toLowerCase() === targetLower) {
+        return String(headers[i].value || '');
+      }
+    }
+    return '';
+  }
+
+  function extractCookieNames(headers) {
+    var names = [];
+    var seen = Object.create(null);
+    (headers || []).forEach(function (h) {
+      var low = String(h.name || '').toLowerCase();
+      if (low !== 'cookie' && low !== 'set-cookie') return;
+      var val = String(h.value || '');
+      var segs = low === 'set-cookie' ? [val.split(';')[0]] : val.split(';');
+      segs.forEach(function (seg) {
+        var eq = seg.indexOf('=');
+        if (eq > 0) {
+          var k = seg.slice(0, eq).trim();
+          if (k && !seen[k]) {
+            seen[k] = true;
+            names.push(k);
+          }
+        }
+      });
+    });
+    return names;
+  }
+
+  function detectBizOutcome(status, respParsed) {
+    if (status >= 400 || status === 302) return 'http_' + status;
+    if (respParsed && respParsed.kind === 'json' && respParsed.value && typeof respParsed.value === 'object' && !Array.isArray(respParsed.value)) {
+      var v = respParsed.value;
+      var code = v.resCode || v.code || v.resultCode || v.status || '';
+      var msg = String(v.resMsg || v.resMess || v.errorMsg || v.message || '').slice(0, 24);
+      var comment = typeof v.comment === 'string' ? v.comment.slice(0, 20) : '';
+      return String(code) + '|' + comment + '|' + (code === 'B00001' || v.errorMsg ? 'err:' + msg : 'ok');
+    }
+    return 'http_' + status;
+  }
+
+  function pickDiverseSamples(samples, maxCount) {
+    var limit = maxCount || 3;
+    if (samples.length <= limit) return samples;
+
+    var chosen = [];
+    var usedIdx = Object.create(null);
+    function add(idx) {
+      if (idx < 0 || usedIdx[idx]) return;
+      usedIdx[idx] = true;
+      chosen.push(samples[idx]);
+    }
+
+    // 1. 典型成功样本
+    var okIdx = samples.findIndex(function (s) {
+      return s.status >= 200 && s.status < 300 && s._outcome.indexOf('err:') === -1;
+    });
+    add(okIdx !== -1 ? okIdx : 0);
+
+    // 2. 差异最大的业务错误或不同分支样本
+    var seenOutcomes = Object.create(null);
+    if (chosen[0]) seenOutcomes[chosen[0]._outcome] = true;
+    for (var i = 0; i < samples.length && chosen.length < limit; i++) {
+      if (!usedIdx[i] && !seenOutcomes[samples[i]._outcome]) {
+        seenOutcomes[samples[i]._outcome] = true;
+        add(i);
+      }
+    }
+
+    // 3. 若还有空位，补入请求/响应体最大的样本（通常为批量提交样本）
+    if (chosen.length < limit) {
+      var maxIdx = -1;
+      var maxScore = -1;
+      for (var j = 0; j < samples.length; j++) {
+        if (usedIdx[j]) continue;
+        if (samples[j]._sizeScore > maxScore) {
+          maxScore = samples[j]._sizeScore;
+          maxIdx = j;
+        }
+      }
+      add(maxIdx);
+    }
+
+    return chosen;
+  }
+
+  function stripInternalSampleFields(sample) {
+    return {
+      status: sample.status,
+      url: sample.url,
+      request_headers: sample.request_headers,
+      request_params: sample.request_params,
+      request_body: sample.request_body,
+      response_headers: sample.response_headers,
+      response_body: sample.response_body,
+    };
+  }
+
+  function scrubInlineScriptUserLiterals(code, redactor, isInline) {
+    // 清理脚本内由服务端模板注入的个人信息字面量，不破坏正常代码逻辑
+    var out = String(code || '').replace(
+      /(\b(?:currentUser|userName|staffName|dlvPersonName|loginUser|operatorName|nameCn)\s*[:=]\s*["'])([^"']{2,40})(["'])/gi,
+      function (_, p1, val, p3) {
+        return p1 + redactor.maskPerson(val) + p3;
+      }
+    );
+    // 内联 <script>（JSP/服务端渲染）常含页面防泄密水印（如 text: '7100xxx_2026-11-26'）或注入工号，仅清洗引号内的字面量
+    if (isInline) {
+      out = out.replace(/(["'])([^"'\r\n]{6,80})\1/g, function (full, q, inner) {
+        if (/\d{11,16}/.test(inner) || /[\u4e00-\u9fa5]{2,4}-[\d*]{6,20}/.test(inner)) {
+          var cleaned = inner
+            .replace(/(\d{11,16})(_\d{4}-\d{2}-\d{2})/g, function (_, id, dt) {
+              return redactor.maskStaffId(id) + dt;
+            });
+          cleaned = redactor.redactText(cleaned, 'inline_script');
+          return q + cleaned + q;
+        }
+        return full;
+      });
+    }
+    return out;
+  }
+
+  function compileAiPack(normalizedCapture, options) {
+    var cap = normalizedCapture || {};
+    var opts = options || {};
+    var maxPageBytes = opts.maxPageBytes || 80000;
+    var maxTotalPagesBytes = opts.maxTotalPagesBytes || 300000;
+    var maxScriptBytes = opts.maxScriptBytes || 150000;
+    var maxTotalScriptsBytes = opts.maxTotalScriptsBytes || 800000;
+
+    var redactor = Redactor.createSessionRedactor();
+    var files = new Map();
+    var missing = Array.isArray(cap.missing) ? cap.missing.slice() : [];
+
+    var originsSet = Object.create(null);
+    var ctxPrefixSet = Object.create(null);
+    var cookieNamesSet = Object.create(null);
+    var wafCookieSet = Object.create(null);
+    var wafQueryParamsSet = Object.create(null);
+    var challengeStatuses = Object.create(null);
+    var casDetected = false;
+    var loginRedirectPatterns = Object.create(null);
+    var ruishuDetected = !!(cap.wafHints && cap.wafHints.ruishuDetected);
+
+    var requests = Array.isArray(cap.requests) ? cap.requests : [];
+    var endpointMap = Object.create(null);
+    var endpointOrder = [];
+    var flowEvents = [];
+    var seq = 0;
+
+    // 1. 扫描所有请求：提取环境画像 + 聚类业务接口契约
+    for (var i = 0; i < requests.length; i++) {
+      var req = requests[i];
+      var url = String(req.url || '');
+      try {
+        var uObj = new URL(url);
+        originsSet[uObj.origin] = true;
+        var segs = uObj.pathname.split('/').filter(Boolean);
+        if (segs.length >= 2) {
+          ctxPrefixSet['/' + segs[0] + '/' + segs[1]] = true;
+        }
+      } catch (e) {}
+
+      // 收集 Cookie 键名（仅键名，不含值）
+      extractCookieNames(req.reqHeaders).concat(extractCookieNames(req.respHeaders)).forEach(function (ck) {
+        cookieNamesSet[ck] = true;
+        if (/^(FSSBB|NfBCSins|4O8|c93l5)/i.test(ck)) {
+          wafCookieSet[ck] = true;
+          ruishuDetected = true;
+        }
+      });
+
+      // 检测 CAS 与 WAF 特征
+      if (/\/cas\/login/i.test(url) || /[?&]ticket=ST-/i.test(url)) {
+        casDetected = true;
+      }
+      var locHdr = extractHeaderValue(req.respHeaders, 'location');
+      if (locHdr && /login|cas/i.test(locHdr)) {
+        casDetected = true;
+        loginRedirectPatterns[Filter.pathnameOf(locHdr)] = true;
+      }
+      if (req.status === 412 || req.status === 202) {
+        challengeStatuses[String(req.status)] = (challengeStatuses[String(req.status)] || 0) + 1;
+        ruishuDetected = true;
+      }
+      var qKeys = extractQueryKeys(url);
+      qKeys.forEach(function (qk) {
+        // 识别瑞数常见 6~10 位混合大小写随机查询参数（如 c93l5Fya）
+        if (/^[A-Za-z0-9]{6,10}$/.test(qk) && /[a-z]/.test(qk) && /[A-Z]/.test(qk) && /\d/.test(qk)) {
+          wafQueryParamsSet[qk] = true;
+          ruishuDetected = true;
+        }
+      });
+
+      if (!Filter.isLikelyApiRequest(req)) continue;
+
+      var method = String(req.method || 'GET').toUpperCase();
+      var normPath = Filter.normalizeApiPath(url);
+      var epKey = method + ' ' + normPath;
+      if (!endpointMap[epKey]) {
+        endpointMap[epKey] = {
+          endpoint_id: 'EP_' + String(endpointOrder.length + 1).padStart(2, '0'),
+          method: method,
+          path: normPath,
+          sample_count: 0,
+          statuses: {},
+          request_content_types: Object.create(null),
+          query_keys: Object.create(null),
+          observed_req_keys: Object.create(null),
+          observed_resp_keys: Object.create(null),
+          _samples: [],
+        };
+        endpointOrder.push(epKey);
+      }
+
+      var ep = endpointMap[epKey];
+      ep.sample_count += 1;
+      var stKey = String(req.status || 0);
+      ep.statuses[stKey] = (ep.statuses[stKey] || 0) + 1;
+
+      var reqCt = extractHeaderValue(req.reqHeaders, 'content-type') || req.reqMimeType || '';
+      var respCt = extractHeaderValue(req.respHeaders, 'content-type') || req.respMimeType || '';
+      if (reqCt) ep.request_content_types[reqCt.split(';')[0].trim()] = true;
+      qKeys.forEach(function (k) { ep.query_keys[k] = true; });
+
+      var redReqHeaders = redactor.redactHeaders(req.reqHeaders || []);
+      var redRespHeaders = redactor.redactHeaders(req.respHeaders || []);
+      var redReqBody = redactor.redactBody(req.reqBody, reqCt);
+      var redRespBody = redactor.redactBody(req.respBody, respCt);
+
+      if (redReqBody.kind === 'form' && redReqBody.params) {
+        Object.keys(redReqBody.params).forEach(function (k) { ep.observed_req_keys[k] = true; });
+      } else if (redReqBody.kind === 'json' && redReqBody.value && typeof redReqBody.value === 'object' && !Array.isArray(redReqBody.value)) {
+        Object.keys(redReqBody.value).forEach(function (k) { ep.observed_req_keys[k] = true; });
+      }
+      if (redRespBody.kind === 'json' && redRespBody.value && typeof redRespBody.value === 'object' && !Array.isArray(redRespBody.value)) {
+        Object.keys(redRespBody.value).forEach(function (k) { ep.observed_resp_keys[k] = true; });
+      }
+
+      if (!req.respBody && req.status === 200) {
+        missing.push({ kind: 'empty_api_response', url: redactor.redactUrl(url), reason: 'HTTP 200 但响应正文为空或未被捕获' });
+      }
+
+      var prunedReqParams = redReqBody.kind === 'form' ? pruneValue(redReqBody.params, 0) : undefined;
+      var prunedReqBody = redReqBody.kind === 'form' ? undefined : pruneValue(redReqBody.value, 0);
+      var prunedRespBody = pruneValue(redRespBody.value, 0);
+
+      ep._samples.push({
+        status: req.status || 0,
+        url: redactor.redactUrl(url),
+        request_headers: pickHeaders(redReqHeaders),
+        request_params: prunedReqParams,
+        request_body: prunedReqBody,
+        response_headers: pickHeaders(redRespHeaders),
+        response_body: prunedRespBody,
+        _outcome: detectBizOutcome(req.status || 0, redRespBody),
+        _sizeScore: String(req.reqBody || '').length + String(req.respBody || '').length,
+      });
+
+      seq += 1;
+      flowEvents.push({
+        seq: seq,
+        t_ms: req.tsMs || 0,
+        kind: 'api_call',
+        endpoint_id: ep.endpoint_id,
+        method: method,
+        path: normPath,
+        status: req.status || 0,
+        referer: req.frameUrl ? Filter.pathnameOf(req.frameUrl) : '',
+      });
+    }
+
+    // 合并用户交互事件（Phase 2 录制器提供）
+    var rawEvents = Array.isArray(cap.events) ? cap.events : [];
+    for (var evi = 0; evi < rawEvents.length; evi++) {
+      var ev = rawEvents[evi];
+      seq += 1;
+      flowEvents.push({
+        seq: seq,
+        t_ms: ev.tsMs || 0,
+        kind: ev.kind || 'event',
+        frame_path: ev.frameUrl ? Filter.pathnameOf(ev.frameUrl) : '',
+        target: ev.target ? redactor.redactText(ev.target, 'event_target') : undefined,
+        value_shape: ev.valueShape || undefined,
+        dialog_text: ev.dialogText ? redactor.redactText(ev.dialogText, 'dialog') : undefined,
+      });
+    }
+    flowEvents.sort(function (a, b) { return (a.t_ms || 0) - (b.t_ms || 0) || a.seq - b.seq; });
+
+    // 生成 01-API-CONTRACTS.json
+    var apiContracts = endpointOrder.map(function (epKey) {
+      var ep = endpointMap[epKey];
+      var picked = pickDiverseSamples(ep._samples, 3).map(stripInternalSampleFields);
+      return {
+        endpoint_id: ep.endpoint_id,
+        method: ep.method,
+        path: ep.path,
+        sample_count: ep.sample_count,
+        statuses: ep.statuses,
+        request_content_types: Object.keys(ep.request_content_types),
+        query_keys: Object.keys(ep.query_keys),
+        observed_req_keys: Object.keys(ep.observed_req_keys),
+        observed_resp_keys: Object.keys(ep.observed_resp_keys),
+        samples: picked,
+      };
+    });
+    files.set('01-API-CONTRACTS.json', JSON.stringify(apiContracts, null, 2));
+
+    // 生成 02-USER-FLOW.jsonl（控制在 <= 50 KB）
+    var flowLines = [];
+    var flowBytes = 0;
+    for (var fi = 0; fi < flowEvents.length; fi++) {
+      var line = JSON.stringify(flowEvents[fi]);
+      if (flowBytes + line.length > 48000) {
+        missing.push({
+          kind: 'user_flow_truncated',
+          url: '02-USER-FLOW.jsonl',
+          reason: '时间线事件超过 48 KB 预算，省略后续 ' + (flowEvents.length - fi) + ' 条事件',
+        });
+        break;
+      }
+      flowLines.push(line);
+      flowBytes += line.length + 1;
+    }
+    files.set('02-USER-FLOW.jsonl', flowLines.join('\n') + (flowLines.length ? '\n' : ''));
+
+    // 2. 处理页面 HTML（03-PAGES/*.slim.html）与内联脚本提取
+    var docByPath = Object.create(null);
+    var frameTopology = [];
+    var rawDocs = Array.isArray(cap.documents) ? cap.documents : [];
+    for (var di = 0; di < rawDocs.length; di++) {
+      var doc = rawDocs[di];
+      if (!doc || !doc.url) continue;
+      var dPath = Filter.pathnameOf(doc.url);
+      frameTopology.push({
+        path: dPath,
+        parent_path: doc.parentUrl ? Filter.pathnameOf(doc.parentUrl) : null,
+        is_iframe: !!doc.isIframe,
+        same_origin: doc.sameOrigin !== false,
+        source: doc.source || 'har',
+      });
+      if (!doc.html || !doc.html.trim()) continue;
+      // 同路径优先保留更新/更完整的 DOM 快照（dom_dump 优于仅含空壳的 HAR 初始 HTML）
+      var prev = docByPath[dPath];
+      if (!prev || doc.source === 'dom_dump' || doc.html.length > prev.html.length) {
+        docByPath[dPath] = doc;
+      }
+    }
+
+    var extractedInlineScripts = [];
+    var pageTotalBytes = 0;
+    var pagePaths = Object.keys(docByPath).sort();
+    for (var pi = 0; pi < pagePaths.length; pi++) {
+      var pKey = pagePaths[pi];
+      var dObj = docByPath[pKey];
+      if (dObj.html.indexOf('$_ts') !== -1) ruishuDetected = true;
+
+      // 提取内联业务脚本（索引路径仅保留 pathname，剥离 ?ticket= 等查询参数）
+      var inlines = Slimmer.extractInlineScripts(dObj.html);
+      for (var ii = 0; ii < inlines.length; ii++) {
+        extractedInlineScripts.push({
+          url: Filter.pathnameOf(dObj.url) + '#inline-' + inlines[ii].index,
+          parentUrl: Filter.pathnameOf(dObj.url),
+          content: inlines[ii].content,
+          inline: true,
+          source: dObj.source || 'page_inline',
+        });
+      }
+
+      var slimRes = Slimmer.slimHtml(dObj.html, redactor, maxPageBytes);
+      var headerNote =
+        '<!-- source=' + (dObj.source || 'har') +
+        ' path=' + pKey +
+        (dObj.parentUrl ? ' parent=' + Filter.pathnameOf(dObj.parentUrl) : '') +
+        ' -->\n';
+      var finalHtml = headerNote + slimRes.html;
+      if (pageTotalBytes + finalHtml.length > maxTotalPagesBytes) {
+        missing.push({ kind: 'page_budget_exceeded', url: pKey, reason: '超出 03-PAGES 总预算 (' + maxTotalPagesBytes + 'B)' });
+        continue;
+      }
+      if (slimRes.truncated) {
+        missing.push({ kind: 'page_truncated', url: pKey, reason: '单页 HTML 超过 ' + maxPageBytes + 'B，已按标签边界裁剪' });
+      }
+      var pageFile = '03-PAGES/' + slugify(pKey, 64) + '.slim.html';
+      files.set(pageFile, finalHtml);
+      pageTotalBytes += finalHtml.length;
+    }
+
+    // 3. 处理业务 JS 源码（04-BIZ-SCRIPTS/）
+    var scriptByPath = Object.create(null);
+    var allScripts = (Array.isArray(cap.scripts) ? cap.scripts : []).concat(extractedInlineScripts);
+    for (var si = 0; si < allScripts.length; si++) {
+      var sc = allScripts[si];
+      if (!sc || !sc.url) continue;
+      var hashIdx = String(sc.url).indexOf('#');
+      var hashPart = hashIdx !== -1 ? String(sc.url).slice(hashIdx) : '';
+      var scKey = sc.inline ? (Filter.pathnameOf(sc.url) + hashPart) : Filter.pathnameOf(sc.url);
+      var existing = scriptByPath[scKey];
+      if (!existing || (sc.content && sc.content.length > String(existing.content || '').length)) {
+        scriptByPath[scKey] = sc;
+      }
+    }
+
+    var scriptIndex = { kept: [], skipped: [] };
+    var scriptTotalBytes = 0;
+    var usedScriptNames = Object.create(null);
+    var scKeys = Object.keys(scriptByPath).sort();
+    for (var sk = 0; sk < scKeys.length; sk++) {
+      var key = scKeys[sk];
+      var item = scriptByPath[key];
+      var cls = Filter.classifyScript(item.url, item.content);
+      if (!cls.keep) {
+        scriptIndex.skipped.push({
+          path: key,
+          bytes: String(item.content || '').length,
+          reason: cls.reason,
+        });
+        continue;
+      }
+      var cleanCode = scrubInlineScriptUserLiterals(item.content, redactor, !!item.inline);
+      var truncatedScript = false;
+      if (cleanCode.length > maxScriptBytes) {
+        truncatedScript = true;
+        cleanCode = cleanCode.slice(0, maxScriptBytes) + '\n/* TRUNCATED: original ' + item.content.length + ' chars */\n';
+        missing.push({ kind: 'script_truncated', url: key, reason: '单文件 JS 超过 ' + maxScriptBytes + 'B' });
+      }
+      if (scriptTotalBytes + cleanCode.length > maxTotalScriptsBytes) {
+        scriptIndex.skipped.push({ path: key, bytes: cleanCode.length, reason: 'budget_exceeded' });
+        missing.push({ kind: 'script_budget_exceeded', url: key, reason: '超出 04-BIZ-SCRIPTS 总预算' });
+        continue;
+      }
+      var baseName = slugify(key, 64);
+      if (baseName.slice(-3) !== '.js') baseName += '.js';
+      var uniqueName = baseName;
+      var suffixN = 2;
+      while (usedScriptNames[uniqueName]) {
+        uniqueName = baseName.replace(/\.js$/, '_' + suffixN + '.js');
+        suffixN += 1;
+      }
+      usedScriptNames[uniqueName] = true;
+      var outPath = '04-BIZ-SCRIPTS/' + uniqueName;
+      files.set(outPath, cleanCode);
+      scriptTotalBytes += cleanCode.length;
+      scriptIndex.kept.push({
+        file: uniqueName,
+        original_path: key,
+        bytes: cleanCode.length,
+        inline: !!item.inline,
+        truncated: truncatedScript,
+        source: item.source || 'har',
+      });
+    }
+    files.set('04-BIZ-SCRIPTS/_INDEX.json', JSON.stringify(scriptIndex, null, 2));
+
+    // 4. 运行独立硬门禁复检并写入 00-MANIFEST.json
+    var audit = Redactor.auditFiles(files);
+    var manifest = {
+      schema_version: 'ai-pack/1.0',
+      captured_at: cap.capturedAt || new Date().toISOString(),
+      capture_mode: cap.captureMode || 'har',
+      origins: Object.keys(originsSet),
+      ctx_prefixes: Object.keys(ctxPrefixSet).slice(0, 12),
+      auth_profile: {
+        cas_detected: casDetected,
+        login_redirect_patterns: Object.keys(loginRedirectPatterns),
+        cookie_names: Object.keys(cookieNamesSet),
+      },
+      waf_profile: {
+        ruishu_detected: ruishuDetected,
+        xhr_hooked: !!(cap.wafHints && cap.wafHints.xhrHooked),
+        waf_cookie_names: Object.keys(wafCookieSet),
+        waf_query_params: Object.keys(wafQueryParamsSet),
+        challenge_statuses: challengeStatuses,
+      },
+      frame_topology: frameTopology,
+      stats: {
+        raw_requests: requests.length,
+        api_endpoints: apiContracts.length,
+        user_flow_events: flowLines.length,
+        pages_kept: pagePaths.length,
+        biz_scripts_kept: scriptIndex.kept.length,
+        scripts_filtered_out: scriptIndex.skipped.length,
+      },
+      missing: missing.slice(0, 80),
+      redaction_audit: {
+        passed: audit.passed,
+        blocker_count: audit.blockers.length,
+        counts: redactor.getStats(),
+        script_secret_warnings: audit.scriptWarnings,
+      },
+    };
+    files.set('00-MANIFEST.json', JSON.stringify(manifest, null, 2));
+
+    var totalBytes = 0;
+    files.forEach(function (v) { totalBytes += typeof v === 'string' ? v.length : v.byteLength; });
+
+    return {
+      files: files,
+      manifest: manifest,
+      audit: audit,
+      totalBytes: totalBytes,
+    };
+  }
+
+  return {
+    compileAiPack: compileAiPack,
+    pruneValue: pruneValue,
+  };
+});
+
+</script>
+<!-- phase2-cdp/cdp_recorder.js -->
+<script>
+(function (root, factory) {
+  'use strict';
+  var api = factory(
+    typeof module !== 'undefined' && module.exports ? require('../core/filter.js') : root.AiPackFilter,
+    typeof module !== 'undefined' && module.exports ? require('../core/compiler.js') : root.AiPackCompiler,
+    typeof module !== 'undefined' && module.exports ? require('../core/redactor.js') : root.AiPackRedactor,
+    typeof module !== 'undefined' && module.exports ? require('../core/zip_store.js') : root.AiPackZip
+  );
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.AiPackCdpRecorder = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Filter, Compiler, Redactor, ZipStore) {
+  'use strict';
+
+  var MAX_REQUESTS = 2000;
+  var MAX_API_BODY_CHARS = 300000;
+  var MAX_SCRIPT_BODY_CHARS = 500000;
+  var MAX_DOC_BODY_CHARS = 500000;
+
+  // 在业务页执行的安全快照脚本（递归抓顶层 + 同源 iframe DOM、304 缓存业务 JS 与 WAF Hook 特征，并自动剔除录制悬浮条）
+  var LIVE_DOM_SNAP_EXPR = '(async function(){' +
+    'var VENDOR_RE=/(jquery|bootstrap|vue|react|element|antd|echarts|lodash|moment|axios|layui|layer|select2|jbox|ztree|easyui|datatables|My97DatePicker|chunk-vendors|polyfill)/i;' +
+    'var documents=[],scripts=[],seenDocs={},seenScripts={};' +
+    'var xhrHooked=false,ruishuDetected=false;' +
+    'function checkWaf(w){' +
+    '  try{if(Function.prototype.toString.call(w.XMLHttpRequest.prototype.open).indexOf("[native code]")===-1)xhrHooked=true;}catch(e){}' +
+    '  try{if(w.$_ts||(w.document&&w.document.cookie&&/FSSBB|NfBCSins/i.test(w.document.cookie)))ruishuDetected=true;}catch(e){}' +
+    '}' +
+    'function cleanOuterHtml(doc){' +
+    '  try{' +
+    '    var clone=doc.documentElement.cloneNode(true);' +
+    '    var bar=clone.querySelector&&clone.querySelector("#__aipack_rec_host__");' +
+    '    if(bar&&bar.parentNode)bar.parentNode.removeChild(bar);' +
+    '    return clone.outerHTML||"";' +
+    '  }catch(e){' +
+    '    return (doc.documentElement&&doc.documentElement.outerHTML)||"";' +
+    '  }' +
+    '}' +
+    'async function fetchScriptText(w,src){' +
+    '  try{var r=await w.fetch(src,{credentials:"include",cache:"force-cache"});if(r&&r.ok)return await r.text();}catch(e){}' +
+    '  return "";' +
+    '}' +
+    'async function walk(w,parentUrl,depth){' +
+    '  if(!w||depth>3)return;' +
+    '  var u="";try{u=String(w.location.href||"");}catch(e){return;}' +
+    '  if(!/^https?:\\/\\//i.test(u)||seenDocs[u])return;' +
+    '  seenDocs[u]=true;checkWaf(w);' +
+    '  var d=w.document;if(!d||!d.documentElement)return;' +
+    '  var html=cleanOuterHtml(d);' +
+    '  if(html.length>500000)html=html.slice(0,500000);' +
+    '  documents.push({url:u,parentUrl:parentUrl||null,isIframe:depth>0,sameOrigin:true,html:html,source:"dom_dump"});' +
+    '  var nodes=d.querySelectorAll("script[src]");' +
+    '  for(var i=0;i<nodes.length;i++){' +
+    '    var src=nodes[i].src;if(!src||seenScripts[src])continue;' +
+    '    try{if(new URL(src).origin!==w.location.origin)continue;}catch(e){continue;}' +
+    '    if(VENDOR_RE.test(src))continue;' +
+    '    seenScripts[src]=true;' +
+    '    var txt=await fetchScriptText(w,src);' +
+    '    if(txt){if(txt.length>500000)txt=txt.slice(0,500000);scripts.push({url:src,parentUrl:u,content:txt,inline:false,source:"dom_dump"});}' +
+    '  }' +
+    '  var frames=d.querySelectorAll("iframe,frame");' +
+    '  for(var f=0;f<frames.length;f++){' +
+    '    try{if(frames[f].contentWindow)await walk(frames[f].contentWindow,u,depth+1);}catch(e){}' +
+    '  }' +
+    '}' +
+    'await walk(window,null,0);' +
+    'return {wafHints:{xhrHooked:xhrHooked,ruishuDetected:ruishuDetected},documents:documents,scripts:scripts};' +
+  '})()';
+
+  function decodeBase64ToUtf8(b64) {
+    try {
+      if (typeof Buffer !== 'undefined') {
+        return Buffer.from(b64, 'base64').toString('utf8');
+      }
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function normalizeUserUrl(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return '';
+    if (!/^https?:\/\//i.test(s)) {
+      s = 'http://' + s;
+    }
+    return s;
+  }
+
+  function headersObjToArray(obj) {
+    var out = [];
+    if (!obj || typeof obj !== 'object') return out;
+    var keys = Object.keys(obj);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var v = obj[k];
+      if (v === undefined || v === null) continue;
+      var low = k.toLowerCase();
+      var valStr = String(v);
+      if (low === 'set-cookie' && valStr.indexOf('\n') !== -1) {
+        valStr.split(/\r?\n/).forEach(function (line) {
+          if (line.trim()) out.push({ name: k, value: line.trim() });
+        });
+      } else {
+        out.push({ name: k, value: valStr });
+      }
+    }
+    return out;
+  }
+
+  function mergeHeaderArrays(baseArr, extraArr) {
+    if (!extraArr || !extraArr.length) return baseArr || [];
+    var out = (baseArr || []).slice();
+    var seen = Object.create(null);
+    for (var i = 0; i < out.length; i++) {
+      var k = String(out[i].name || '').toLowerCase();
+      if (k !== 'set-cookie') seen[k] = i;
+    }
+    for (var j = 0; j < extraArr.length; j++) {
+      var h = extraArr[j];
+      var lk = String(h.name || '').toLowerCase();
+      if (lk === 'set-cookie') {
+        out.push(h);
+      } else if (seen[lk] !== undefined) {
+        out[seen[lk]] = h;
+      } else {
+        seen[lk] = out.length;
+        out.push(h);
+      }
+    }
+    return out;
+  }
+
+  function getHeaderVal(arr, lowName) {
+    for (var i = 0; i < (arr || []).length; i++) {
+      if (String(arr[i].name || '').toLowerCase() === lowName) {
+        return String(arr[i].value || '');
+      }
+    }
+    return '';
+  }
+
+  function isTextLikeMime(mime) {
+    var m = String(mime || '').toLowerCase();
+    if (!m) return true;
+    if (/^(image|font|audio|video)\/|octet-stream|pdf|zip|rar|msword|excel|spreadsheet|powerpoint/.test(m)) {
+      return false;
+    }
+    return /json|text|javascript|ecmascript|xml|html|x-www-form-urlencoded|charset/i.test(m);
+  }
+
+  function isIgnoredTargetUrl(url) {
+    var u = String(url || '');
+    if (!u) return false;
+    return /^(chrome|edge|devtools|chrome-extension|extension|view-source|file):/i.test(u);
+  }
+
+  function sanitizeHostForFilename(urlStr) {
+    try {
+      var h = new URL(urlStr).hostname || 'intranet';
+      return h.replace(/[^A-Za-z0-9.-]/g, '_');
+    } catch (e) {
+      return 'intranet';
+    }
+  }
+
+  function formatTimestamp(d) {
+    var dt = d || new Date();
+    return '' + dt.getFullYear() +
+      String(dt.getMonth() + 1).padStart(2, '0') +
+      String(dt.getDate()).padStart(2, '0') + '-' +
+      String(dt.getHours()).padStart(2, '0') +
+      String(dt.getMinutes()).padStart(2, '0');
+  }
+
+  function createCdpRecorder(options) {
+    var opts = options || {};
+    var wsUrl = opts.wsUrl || '';
+    var pageHelperSource = opts.pageHelperSource || '';
+    var downloadDir = opts.downloadDir || '';
+    var WebSocketCtor = opts.WebSocket || (typeof WebSocket !== 'undefined' ? WebSocket : null);
+    var onStatusChange = typeof opts.onStatusChange === 'function' ? opts.onStatusChange : function () {};
+    var onRemoteFinish = typeof opts.onRemoteFinish === 'function' ? opts.onRemoteFinish : function () {};
+
+    var ws = null;
+    var nextId = 1;
+    var pendingRpc = new Map();
+
+    var selfTargetId = null;
+    var recording = false;
+    var paused = false;
+    var startTs = 0;
+
+    var sessions = new Map(); // sessionId -> { targetId, type, url, pendingReqs, extraReqHdrs, extraRespHdrs, readyPromise }
+    var targetToSession = new Map(); // targetId -> sessionId（防止 autoAttach 与手动 attach 产生重复会话）
+    var targetSessionWaiters = new Map(); // targetId -> [resolve]
+    var requests = [];
+    var documents = [];
+    var scripts = [];
+    var events = [];
+    var missing = [];
+    var wafHints = { ruishuDetected: false, xhrHooked: false };
+    var pendingBodies = new Set();
+    var barSyncTimer = null;
+
+    function emitStatus() {
+      var apiCount = 0;
+      for (var i = 0; i < requests.length; i++) {
+        if (Filter.isLikelyApiRequest(requests[i])) apiCount += 1;
+      }
+      onStatusChange({
+        connected: !!(ws && ws.readyState === 1),
+        recording: recording,
+        paused: paused,
+        requestCount: requests.length,
+        apiCount: apiCount,
+        eventCount: events.length,
+        tabCount: sessions.size,
+      });
+    }
+
+    function sendRpc(method, params, sessionId) {
+      return new Promise(function (resolve, reject) {
+        if (!ws || ws.readyState !== 1) {
+          return reject(new Error('CDP 未连接'));
+        }
+        var id = nextId++;
+        var msg = { id: id, method: method, params: params || {} };
+        if (sessionId) msg.sessionId = sessionId;
+        var timer = setTimeout(function () {
+          if (pendingRpc.has(id)) {
+            pendingRpc.delete(id);
+            reject(new Error('CDP 调用超时: ' + method));
+          }
+        }, 12000);
+        pendingRpc.set(id, {
+          resolve: function (res) { clearTimeout(timer); resolve(res); },
+          reject: function (err) { clearTimeout(timer); reject(err); },
+        });
+        try {
+          ws.send(JSON.stringify(msg));
+        } catch (e) {
+          clearTimeout(timer);
+          pendingRpc.delete(id);
+          reject(e);
+        }
+      });
+    }
+
+    function safeRpc(method, params, sessionId) {
+      return sendRpc(method, params, sessionId).catch(function () { return null; });
+    }
+
+    function syncFloatingBars(extraState) {
+      var st = Object.assign({
+        paused: paused,
+        finishing: false,
+        stepCount: requests.length + events.length,
+      }, extraState || {});
+      var expr = 'window.__aipackUpdateBar&&window.__aipackUpdateBar(' + JSON.stringify(st) + ');';
+      sessions.forEach(function (info, sid) {
+        if (info.type === 'page' && /^https?:\/\//i.test(info.url || '')) {
+          safeRpc('Runtime.evaluate', { expression: expr, silent: true }, sid);
+        }
+      });
+    }
+
+    function shouldAttachTarget(targetInfo) {
+      if (!targetInfo) return false;
+      if (targetInfo.targetId === selfTargetId) return false;
+      if (targetInfo.type !== 'page' && targetInfo.type !== 'iframe') return false;
+      if (isIgnoredTargetUrl(targetInfo.url)) return false;
+      return true;
+    }
+
+    async function setupSession(sessionId, targetInfo) {
+      if (!sessionId || sessions.has(sessionId)) return sessions.get(sessionId) || null;
+      if (!shouldAttachTarget(targetInfo)) {
+        safeRpc('Target.detachFromTarget', { sessionId: sessionId });
+        return null;
+      }
+      var existingSid = targetToSession.get(targetInfo.targetId);
+      if (existingSid && existingSid !== sessionId && sessions.has(existingSid)) {
+        safeRpc('Target.detachFromTarget', { sessionId: sessionId });
+        return sessions.get(existingSid);
+      }
+
+      var resolveReady;
+      var readyPromise = new Promise(function (r) { resolveReady = r; });
+      var sInfo = {
+        sessionId: sessionId,
+        targetId: targetInfo.targetId,
+        type: targetInfo.type,
+        url: targetInfo.url || '',
+        pendingReqs: new Map(),
+        extraReqHdrs: new Map(),
+        extraRespHdrs: new Map(),
+        readyPromise: readyPromise,
+      };
+      sessions.set(sessionId, sInfo);
+      targetToSession.set(targetInfo.targetId, sessionId);
+
+      var waiters = targetSessionWaiters.get(targetInfo.targetId);
+      if (waiters) {
+        targetSessionWaiters.delete(targetInfo.targetId);
+        waiters.forEach(function (fn) { fn(sInfo); });
+      }
+
+      // 绝不开启 Debugger.enable，免疫反调试；仅启用 Network + Page + Runtime
+      await Promise.all([
+        safeRpc('Network.enable', {
+          maxTotalBufferSize: 50 * 1024 * 1024,
+          maxResourceBufferSize: 10 * 1024 * 1024,
+        }, sessionId),
+        safeRpc('Network.setCacheDisabled', { cacheDisabled: true }, sessionId),
+        safeRpc('Page.enable', {}, sessionId),
+        safeRpc('Runtime.enable', {}, sessionId),
+        safeRpc('Runtime.addBinding', { name: '__aipackRecorderSignal' }, sessionId),
+      ]);
+
+      if (pageHelperSource) {
+        await safeRpc('Page.addScriptToEvaluateOnNewDocument', { source: pageHelperSource }, sessionId);
+        if (/^https?:\/\//i.test(sInfo.url || '')) {
+          await safeRpc('Runtime.evaluate', { expression: pageHelperSource, silent: true }, sessionId);
+        }
+      }
+      resolveReady(sInfo);
+      emitStatus();
+      return sInfo;
+    }
+
+    function finalizeRequest(sInfo, rec, optsFinal) {
+      if (!rec || rec._finalized) return;
+      rec._finalized = true;
+      if (requests.length >= MAX_REQUESTS) return;
+      if (!/^https?:\/\//i.test(rec.url || '')) return;
+
+      var extraReq = sInfo.extraReqHdrs.get(rec.requestId);
+      var extraResp = sInfo.extraRespHdrs.get(rec.requestId);
+      var reqHeaders = mergeHeaderArrays(rec.reqHeaders, extraReq);
+      var respHeaders = mergeHeaderArrays(rec.respHeaders, extraResp);
+
+      var finalReq = {
+        id: 'cdp_' + (requests.length + 1),
+        tsMs: Math.max(0, Date.now() - startTs),
+        method: rec.method || 'GET',
+        url: rec.url,
+        resourceType: String(rec.resourceType || '').toLowerCase(),
+        reqHeaders: reqHeaders,
+        reqMimeType: getHeaderVal(reqHeaders, 'content-type'),
+        reqBody: rec.reqBody || '',
+        status: rec.status || 0,
+        respHeaders: respHeaders,
+        respMimeType: rec.respMimeType || getHeaderVal(respHeaders, 'content-type'),
+        respBody: rec.respBody || '',
+        frameUrl: rec.frameUrl || sInfo.url || '',
+      };
+
+      requests.push(finalReq);
+
+      // 同时归档 HTML 与业务 JS
+      var rt = finalReq.resourceType;
+      var lowMime = String(finalReq.respMimeType || '').toLowerCase();
+      var cleanPath = Filter.stripQuery(finalReq.url);
+      if (finalReq.respBody && finalReq.respBody.trim()) {
+        if ((rt === 'document' || lowMime.indexOf('text/html') !== -1) && finalReq.status >= 200 && finalReq.status < 300) {
+          documents.push({
+            url: finalReq.url,
+            parentUrl: finalReq.frameUrl && Filter.pathnameOf(finalReq.frameUrl) !== Filter.pathnameOf(finalReq.url) ? finalReq.frameUrl : null,
+            isIframe: sInfo.type === 'iframe' || !!(finalReq.frameUrl && Filter.pathnameOf(finalReq.frameUrl) !== Filter.pathnameOf(finalReq.url)),
+            sameOrigin: true,
+            html: finalReq.respBody.slice(0, MAX_DOC_BODY_CHARS),
+            source: 'cdp_network',
+          });
+        } else if (rt === 'script' || lowMime.indexOf('javascript') !== -1 || /\.js$/i.test(cleanPath)) {
+          scripts.push({
+            url: finalReq.url,
+            parentUrl: finalReq.frameUrl || '',
+            content: finalReq.respBody.slice(0, MAX_SCRIPT_BODY_CHARS),
+            inline: false,
+            source: 'cdp_network',
+          });
+        }
+      }
+
+      if (!optsFinal || !optsFinal.keepExtra) {
+        sInfo.extraReqHdrs.delete(rec.requestId);
+        sInfo.extraRespHdrs.delete(rec.requestId);
+      }
+      emitStatus();
+    }
+
+    function shouldFetchResponseBody(rec) {
+      var url = String(rec.url || '');
+      if (!/^https?:\/\//i.test(url)) return false;
+      var rt = String(rec.resourceType || '').toLowerCase();
+      var mime = String(rec.respMimeType || '').toLowerCase();
+      if (Filter.isStaticAsset(url, mime, rt)) return false;
+      if (Filter.isHeartbeat(url)) return false;
+      if (!isTextLikeMime(mime)) return false;
+      if (rt === 'script' || /\.js(\?|$)/i.test(Filter.stripQuery(url))) {
+        // 提前过滤明显的三方库 URL，节省内存与 RPC
+        var cls = Filter.classifyScript(url, '/* probe */');
+        return cls.keep;
+      }
+      if (rt === 'document' || rt === 'xhr' || rt === 'fetch') return true;
+      return Filter.isLikelyApiRequest({
+        url: url,
+        method: rec.method,
+        resourceType: rt,
+        reqHeaders: rec.reqHeaders,
+        respMimeType: mime,
+      });
+    }
+
+    function handleSessionEvent(sessionId, method, params) {
+      var sInfo = sessions.get(sessionId);
+      if (!sInfo) return;
+
+      if (method === 'Runtime.bindingCalled' && params && params.name === '__aipackRecorderSignal') {
+        try {
+          var payload = JSON.parse(params.payload || '{}');
+          if (payload.type === 'cmd') {
+            if (payload.cmd === 'pause') {
+              paused = true;
+              emitStatus();
+              syncFloatingBars();
+            } else if (payload.cmd === 'resume') {
+              paused = false;
+              emitStatus();
+              syncFloatingBars();
+            } else if (payload.cmd === 'finish') {
+              onRemoteFinish();
+            }
+          } else if (payload.type === 'event' && payload.event && recording && !paused) {
+            events.push({
+              tsMs: Math.max(0, Date.now() - startTs),
+              kind: payload.event.kind || 'click',
+              frameUrl: payload.event.frameUrl || sInfo.url || '',
+              target: payload.event.target || undefined,
+              valueShape: payload.event.valueShape || undefined,
+            });
+            emitStatus();
+          }
+        } catch (e) {}
+        return;
+      }
+
+      if (method === 'Page.loadEventFired') {
+        if (pageHelperSource && sInfo.type === 'page' && /^https?:\/\//i.test(sInfo.url || '')) {
+          safeRpc('Runtime.evaluate', { expression: pageHelperSource, silent: true }, sessionId);
+        }
+        return;
+      }
+
+      if (method === 'Page.frameNavigated' && params && params.frame && !params.frame.parentId) {
+        var newUrl = params.frame.url || '';
+        sInfo.url = newUrl;
+        if (recording && !paused && /^https?:\/\//i.test(newUrl)) {
+          events.push({
+            tsMs: Math.max(0, Date.now() - startTs),
+            kind: 'navigate',
+            frameUrl: newUrl,
+          });
+          emitStatus();
+        }
+        return;
+      }
+
+      if (method === 'Page.javascriptDialogOpening' && params) {
+        if (recording && !paused) {
+          events.push({
+            tsMs: Math.max(0, Date.now() - startTs),
+            kind: 'dialog_' + (params.type || 'alert'),
+            frameUrl: params.url || sInfo.url || '',
+            dialogText: String(params.message || '').slice(0, 200),
+          });
+          emitStatus();
+        }
+        return;
+      }
+
+      if (!recording || paused) return;
+
+      if (method === 'Network.requestWillBeSent' && params && params.request) {
+        var reqId = params.requestId;
+        // 若存在 redirectResponse，先把上一跳（302 等）独立归档，保留 Location/Set-Cookie 等 CAS 跳转特征
+        if (params.redirectResponse) {
+          var prev = sInfo.pendingReqs.get(reqId);
+          if (prev) {
+            prev.status = params.redirectResponse.status || 302;
+            prev.respHeaders = headersObjToArray(params.redirectResponse.headers);
+            prev.respMimeType = params.redirectResponse.mimeType || '';
+            finalizeRequest(sInfo, prev, { keepExtra: false });
+          }
+        }
+        var r = params.request;
+        var rec = {
+          requestId: reqId,
+          method: String(r.method || 'GET').toUpperCase(),
+          url: String(r.url || ''),
+          resourceType: String(params.type || '').toLowerCase(),
+          reqHeaders: headersObjToArray(r.headers),
+          reqBody: r.postData || '',
+          hasPostData: !!r.hasPostData,
+          frameUrl: params.documentURL || sInfo.url || '',
+          status: 0,
+          respHeaders: [],
+          respMimeType: '',
+          respBody: '',
+          _finalized: false,
+        };
+        sInfo.pendingReqs.set(reqId, rec);
+        if (rec.hasPostData && !rec.reqBody) {
+          var postJob = safeRpc('Network.getRequestPostData', { requestId: reqId }, sessionId).then(function (res) {
+            if (res && res.postData) rec.reqBody = String(res.postData).slice(0, MAX_API_BODY_CHARS);
+          });
+          pendingBodies.add(postJob);
+          postJob.finally(function () { pendingBodies.delete(postJob); });
+        }
+        return;
+      }
+
+      if (method === 'Network.requestWillBeSentExtraInfo' && params && params.requestId) {
+        var extraReq = headersObjToArray(params.headers);
+        sInfo.extraReqHdrs.set(params.requestId, extraReq);
+        var curReq = sInfo.pendingReqs.get(params.requestId);
+        if (curReq) curReq.reqHeaders = mergeHeaderArrays(curReq.reqHeaders, extraReq);
+        return;
+      }
+
+      if (method === 'Network.responseReceived' && params && params.response) {
+        var rec2 = sInfo.pendingReqs.get(params.requestId);
+        if (!rec2) return;
+        rec2.status = Number(params.response.status || 0);
+        rec2.respHeaders = headersObjToArray(params.response.headers);
+        rec2.respMimeType = params.response.mimeType || getHeaderVal(rec2.respHeaders, 'content-type');
+        if (params.type && !rec2.resourceType) rec2.resourceType = String(params.type).toLowerCase();
+        return;
+      }
+
+      if (method === 'Network.responseReceivedExtraInfo' && params && params.requestId) {
+        var extraResp = headersObjToArray(params.headers);
+        sInfo.extraRespHdrs.set(params.requestId, extraResp);
+        var curRec = sInfo.pendingReqs.get(params.requestId);
+        if (curRec) curRec.respHeaders = mergeHeaderArrays(curRec.respHeaders, extraResp);
+        return;
+      }
+
+      if (method === 'Network.loadingFinished' && params && params.requestId) {
+        var finRec = sInfo.pendingReqs.get(params.requestId);
+        sInfo.pendingReqs.delete(params.requestId);
+        if (!finRec) return;
+        if (!shouldFetchResponseBody(finRec)) {
+          finalizeRequest(sInfo, finRec);
+          return;
+        }
+        var bodyJob = safeRpc('Network.getResponseBody', { requestId: params.requestId }, sessionId)
+          .then(function (res) {
+            if (res && typeof res.body === 'string') {
+              var txt = res.base64Encoded ? decodeBase64ToUtf8(res.body) : res.body;
+              var cap = finRec.resourceType === 'script' ? MAX_SCRIPT_BODY_CHARS : MAX_API_BODY_CHARS;
+              finRec.respBody = txt.slice(0, cap);
+            }
+          })
+          .finally(function () {
+            finalizeRequest(sInfo, finRec);
+            pendingBodies.delete(bodyJob);
+          });
+        pendingBodies.add(bodyJob);
+        return;
+      }
+
+      if (method === 'Network.loadingFailed' && params && params.requestId) {
+        var failRec = sInfo.pendingReqs.get(params.requestId);
+        sInfo.pendingReqs.delete(params.requestId);
+        if (failRec && !params.canceled) {
+          finalizeRequest(sInfo, failRec);
+        }
+      }
+    }
+
+    function handleMessage(rawData) {
+      var msg;
+      try {
+        msg = JSON.parse(typeof rawData === 'string' ? rawData : String(rawData));
+      } catch (e) {
+        return;
+      }
+      if (msg.id && pendingRpc.has(msg.id)) {
+        var waiter = pendingRpc.get(msg.id);
+        pendingRpc.delete(msg.id);
+        if (msg.error) {
+          waiter.reject(new Error(msg.error.message || 'CDP error'));
+        } else {
+          waiter.resolve(msg.result || {});
+        }
+        return;
+      }
+      if (!msg.method) return;
+
+      if (msg.method === 'Target.attachedToTarget' && msg.params) {
+        setupSession(msg.params.sessionId, msg.params.targetInfo);
+        return;
+      }
+      if (msg.method === 'Target.detachedFromTarget' && msg.params) {
+        var oldInfo = sessions.get(msg.params.sessionId);
+        if (oldInfo && targetToSession.get(oldInfo.targetId) === msg.params.sessionId) {
+          targetToSession.delete(oldInfo.targetId);
+        }
+        sessions.delete(msg.params.sessionId);
+        emitStatus();
+        return;
+      }
+      if (msg.method === 'Target.targetInfoChanged' && msg.params && msg.params.targetInfo) {
+        var ti = msg.params.targetInfo;
+        sessions.forEach(function (info) {
+          if (info.targetId === ti.targetId) info.url = ti.url || info.url;
+        });
+        return;
+      }
+      if (msg.sessionId) {
+        handleSessionEvent(msg.sessionId, msg.method, msg.params || {});
+      }
+    }
+
+    async function connect() {
+      if (!WebSocketCtor) throw new Error('当前环境不支持 WebSocket');
+      if (!wsUrl) throw new Error('缺少浏览器录制通道地址，请通过【点我开始录制.bat】启动');
+
+      await new Promise(function (resolve, reject) {
+        ws = new WebSocketCtor(wsUrl);
+        ws.onopen = function () { resolve(); };
+        ws.onerror = function () { reject(new Error('无法连接到浏览器录制通道，请关闭窗口后重新双击【点我开始录制.bat】')); };
+        ws.onmessage = function (ev) { handleMessage(ev.data); };
+        ws.onclose = function () { emitStatus(); };
+      });
+
+      // 识别自身控制台页 TargetId，并关闭启动时遗留的空白 about:blank 标签
+      var targetsRes = await safeRpc('Target.getTargets', {});
+      var infos = (targetsRes && targetsRes.targetInfos) || [];
+      var blankToClose = [];
+      for (var i = 0; i < infos.length; i++) {
+        var t = infos[i];
+        if (t.type === 'page' && /recorder\.html/i.test(t.url || '')) {
+          selfTargetId = t.targetId;
+        } else if (t.type === 'page' && (t.url === 'about:blank' || t.url === 'chrome://newtab/' || t.url === 'edge://newtab/')) {
+          blankToClose.push(t.targetId);
+        }
+      }
+      // 只有识别到自身页时才安全关掉多余空白页，避免误关唯一标签
+      if (selfTargetId && blankToClose.length > 0) {
+        for (var b = 0; b < blankToClose.length; b++) {
+          await safeRpc('Target.closeTarget', { targetId: blankToClose[b] });
+        }
+      }
+
+      if (downloadDir) {
+        await safeRpc('Browser.setDownloadBehavior', {
+          behavior: 'allow',
+          downloadPath: downloadDir,
+          eventsEnabled: false,
+        });
+      }
+
+      await safeRpc('Target.setDiscoverTargets', { discover: true });
+      await safeRpc('Target.setAutoAttach', {
+        autoAttach: true,
+        waitForDebuggerOnStart: false,
+        flatten: true,
+      });
+
+      // 主动附着已经打开的业务页
+      for (var j = 0; j < infos.length; j++) {
+        if (shouldAttachTarget(infos[j]) && /^https?:\/\//i.test(infos[j].url || '')) {
+          await safeRpc('Target.attachToTarget', { targetId: infos[j].targetId, flatten: true });
+        }
+      }
+
+      emitStatus();
+    }
+
+    function waitForTargetSession(targetId, timeoutMs) {
+      var existingSid = targetToSession.get(targetId);
+      if (existingSid && sessions.has(existingSid)) {
+        return Promise.resolve(sessions.get(existingSid));
+      }
+      return new Promise(function (resolve) {
+        var timer = setTimeout(function () {
+          var list = targetSessionWaiters.get(targetId);
+          if (list) {
+            targetSessionWaiters.set(targetId, list.filter(function (fn) { return fn !== done; }));
+          }
+          resolve(null);
+        }, timeoutMs || 600);
+        function done(sInfo) {
+          clearTimeout(timer);
+          resolve(sInfo);
+        }
+        var arr = targetSessionWaiters.get(targetId) || [];
+        arr.push(done);
+        targetSessionWaiters.set(targetId, arr);
+      });
+    }
+
+    async function openAndNavigateTrackedTab(url) {
+      var normalized = normalizeUserUrl(url);
+      if (!normalized) return null;
+      // 先创建空白页，等待唯一会话附着并完成 Network/Page/Helper 配置后再跳转，确保首跳 302/登录/WAF 挑战不漏且不重复
+      var created = await safeRpc('Target.createTarget', { url: 'about:blank' });
+      var tid = created && created.targetId;
+      if (!tid) return null;
+      var sInfo = await waitForTargetSession(tid, 500);
+      if (!sInfo) {
+        var attached = await safeRpc('Target.attachToTarget', { targetId: tid, flatten: true });
+        if (attached && attached.sessionId) {
+          sInfo = await setupSession(attached.sessionId, { targetId: tid, type: 'page', url: 'about:blank' });
+        }
+      }
+      if (sInfo && sInfo.readyPromise) {
+        await sInfo.readyPromise;
+        await safeRpc('Page.navigate', { url: normalized }, sInfo.sessionId);
+      } else {
+        await safeRpc('Target.createTarget', { url: normalized });
+      }
+      await safeRpc('Target.activateTarget', { targetId: tid });
+      return tid;
+    }
+
+    async function start(initialUrl) {
+      requests = [];
+      documents = [];
+      scripts = [];
+      events = [];
+      missing = [];
+      wafHints = { ruishuDetected: false, xhrHooked: false };
+      recording = true;
+      paused = false;
+      startTs = Date.now();
+
+      if (barSyncTimer) clearInterval(barSyncTimer);
+      barSyncTimer = setInterval(function () {
+        if (recording) syncFloatingBars();
+      }, 1500);
+
+      emitStatus();
+
+      var normalized = normalizeUserUrl(initialUrl);
+      if (normalized) {
+        await openAndNavigateTrackedTab(normalized);
+      }
+    }
+
+    async function openUrl(url) {
+      await openAndNavigateTrackedTab(url);
+    }
+
+    function pause() {
+      paused = true;
+      emitStatus();
+      syncFloatingBars();
+    }
+
+    function resume() {
+      paused = false;
+      emitStatus();
+      syncFloatingBars();
+    }
+
+    async function snapshotAllOpenPages() {
+      var snapJobs = [];
+      sessions.forEach(function (info, sid) {
+        if (info.type !== 'page') return;
+        if (!/^https?:\/\//i.test(info.url || '')) return;
+        snapJobs.push(
+          safeRpc('Runtime.evaluate', {
+            expression: LIVE_DOM_SNAP_EXPR,
+            awaitPromise: true,
+            returnByValue: true,
+            timeout: 8000,
+          }, sid).then(function (res) {
+            var val = res && res.result && res.result.value;
+            if (!val || typeof val !== 'object') return;
+            if (val.wafHints) {
+              if (val.wafHints.xhrHooked) wafHints.xhrHooked = true;
+              if (val.wafHints.ruishuDetected) wafHints.ruishuDetected = true;
+            }
+            if (Array.isArray(val.documents)) {
+              for (var d = 0; d < val.documents.length; d++) documents.push(val.documents[d]);
+            }
+            if (Array.isArray(val.scripts)) {
+              for (var s = 0; s < val.scripts.length; s++) scripts.push(val.scripts[s]);
+            }
+          })
+        );
+      });
+      await Promise.all(snapJobs);
+    }
+
+    async function finishAndCompile() {
+      syncFloatingBars({ finishing: true });
+      recording = false;
+      paused = false;
+      if (barSyncTimer) {
+        clearInterval(barSyncTimer);
+        barSyncTimer = null;
+      }
+
+      // 1. 等在途响应体拉取落袋（最多等 2.5 秒）
+      if (pendingBodies.size > 0) {
+        await Promise.race([
+          Promise.allSettled(Array.from(pendingBodies)),
+          new Promise(function (r) { setTimeout(r, 2500); }),
+        ]);
+      }
+
+      // 2. 自动抓取所有打开业务页及同源 iframe 的运行态 DOM 与缓存业务 JS
+      await snapshotAllOpenPages();
+
+      // 3. 自动把焦点切回录制控制台页，让员工直接看到绿色的完成界面
+      if (selfTargetId) {
+        await safeRpc('Target.activateTarget', { targetId: selfTargetId });
+      }
+
+      var normalizedCapture = {
+        captureMode: 'cdp_oneclick',
+        capturedAt: new Date().toISOString(),
+        requests: requests,
+        documents: documents,
+        scripts: scripts,
+        events: events,
+        missing: missing,
+        wafHints: wafHints,
+      };
+
+      var compiled = Compiler.compileAiPack(normalizedCapture);
+      var finalAudit = compiled.audit;
+
+      // 若硬门禁检测到任何边界残留，自动执行一次强力抹除并同步刷新 00-MANIFEST.json 审计结果
+      if (!finalAudit.passed) {
+        finalAudit = Redactor.scrubBlockersInFiles(compiled.files);
+        compiled.manifest.redaction_audit.passed = finalAudit.passed;
+        compiled.manifest.redaction_audit.blocker_count = finalAudit.blockers.length;
+        compiled.manifest.redaction_audit.auto_scrubbed = true;
+        compiled.files.set('00-MANIFEST.json', JSON.stringify(compiled.manifest, null, 2));
+      }
+
+      var firstOrigin = (compiled.manifest.origins && compiled.manifest.origins[0]) || '';
+      var hostSlug = sanitizeHostForFilename(firstOrigin);
+      var ts = formatTimestamp(new Date());
+      var packDirName = 'ai-pack-' + hostSlug + '-' + ts;
+      var fileName = '发给技术_' + hostSlug + '_' + ts + '.zip';
+
+      var zipBytes = finalAudit.passed ? ZipStore.buildZip(compiled.files, packDirName) : null;
+      emitStatus();
+
+      return {
+        ok: finalAudit.passed,
+        zipBytes: zipBytes,
+        fileName: fileName,
+        packDirName: packDirName,
+        manifest: compiled.manifest,
+        audit: finalAudit,
+        totalBytes: compiled.totalBytes,
+      };
+    }
+
+    async function closeBrowser() {
+      await safeRpc('Browser.close', {});
+    }
+
+    function disconnect() {
+      if (barSyncTimer) {
+        clearInterval(barSyncTimer);
+        barSyncTimer = null;
+      }
+      if (ws) {
+        try { ws.close(); } catch (e) {}
+      }
+    }
+
+    return {
+      connect: connect,
+      start: start,
+      openUrl: openUrl,
+      pause: pause,
+      resume: resume,
+      finishAndCompile: finishAndCompile,
+      closeBrowser: closeBrowser,
+      disconnect: disconnect,
+      getState: function () {
+        return {
+          recording: recording,
+          paused: paused,
+          requestCount: requests.length,
+          eventCount: events.length,
+          tabCount: sessions.size,
+        };
+      },
+    };
+  }
+
+  return {
+    createCdpRecorder: createCdpRecorder,
+    normalizeUserUrl: normalizeUserUrl,
+    headersObjToArray: headersObjToArray,
+    LIVE_DOM_SNAP_EXPR: LIVE_DOM_SNAP_EXPR,
+  };
+});
+
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var PAGE_HELPER_SOURCE = "// 注入到内网页的轻量辅助脚本（只读被动监听 + 页内悬浮大按钮条）\n// 安全红线：绝不 Hook XMLHttpRequest / fetch / Function.prototype，不干扰瑞数等前端 WAF；\n// 绝不采集密码或输入框明文值，仅采集控件形态（valueShape）。\n(function () {\n  'use strict';\n  if (window.__AIPACK_HELPER_INSTALLED__) return;\n  window.__AIPACK_HELPER_INSTALLED__ = true;\n\n  var HOST_ID = '__aipack_rec_host__';\n\n  function sendSignal(payload) {\n    try {\n      if (typeof window.__aipackRecorderSignal === 'function') {\n        window.__aipackRecorderSignal(JSON.stringify(payload));\n      }\n    } catch (e) {}\n  }\n\n  function isInsideRecBar(node) {\n    try {\n      var cur = node;\n      while (cur) {\n        if (cur.id === HOST_ID) return true;\n        if (cur.getRootNode && cur.getRootNode() && cur.getRootNode().host && cur.getRootNode().host.id === HOST_ID) {\n          return true;\n        }\n        cur = cur.parentNode;\n      }\n    } catch (e) {}\n    return false;\n  }\n\n  function cleanLabel(str) {\n    var s = String(str || '').replace(/\\s+/g, ' ').trim();\n    if (!s) return '';\n    // 提前遮蔽疑似长数字/手机号/证件号，避免按钮或表格行文本携带原始编号\n    s = s.replace(/\\d{6,}/g, '<NUM>');\n    if (s.length > 28) s = s.slice(0, 28) + '...';\n    return s;\n  }\n\n  function describeElement(el) {\n    if (!el || !el.tagName) return '';\n    var tag = el.tagName.toLowerCase();\n    var parts = [tag];\n    if (el.id) parts.push('#' + String(el.id).slice(0, 32));\n    if (el.name) parts.push('[name=' + String(el.name).slice(0, 32) + ']');\n    if (tag === 'input' && el.type) parts.push('[type=' + String(el.type).toLowerCase() + ']');\n    var label = '';\n    if (tag === 'button' || tag === 'a' || el.getAttribute('role') === 'button') {\n      label = cleanLabel(el.innerText || el.textContent || el.value || el.title);\n    } else if (tag === 'input' && (el.type === 'submit' || el.type === 'button' || el.type === 'reset')) {\n      label = cleanLabel(el.value || el.title);\n    } else if (tag === 'label' || tag === 'span' || tag === 'li' || tag === 'td') {\n      label = cleanLabel(el.innerText || el.textContent);\n    }\n    if (label) parts.push('\"' + label + '\"');\n    return parts.join('');\n  }\n\n  function classifyValueShape(el) {\n    if (!el || !el.tagName) return 'unknown';\n    var tag = el.tagName.toLowerCase();\n    var type = tag === 'input' ? String(el.type || 'text').toLowerCase() : tag;\n    if (type === 'password') {\n      return el.value ? 'password(masked)' : 'password(empty)';\n    }\n    if (type === 'checkbox' || type === 'radio') {\n      return type + '(' + (el.checked ? 'checked' : 'unchecked') + ')';\n    }\n    if (type === 'file') {\n      var cnt = (el.files && el.files.length) || 0;\n      return 'file(count=' + cnt + ')';\n    }\n    if (tag === 'select') {\n      var optCount = (el.options && el.options.length) || 0;\n      var selIdx = typeof el.selectedIndex === 'number' ? el.selectedIndex : -1;\n      return 'select(index=' + selIdx + ',options=' + optCount + ')';\n    }\n    var val = String(el.value == null ? '' : el.value).trim();\n    if (!val) return 'empty';\n    if (/^\\d{4}[-/]\\d{1,2}[-/]\\d{1,2}/.test(val)) return 'date(len=' + val.length + ')';\n    if (/^\\d+$/.test(val)) return 'digits(len=' + val.length + ')';\n    if (/^[A-Za-z0-9_-]+$/.test(val)) return 'alnum(len=' + val.length + ')';\n    if (/^[\\u4e00-\\u9fa5]+$/.test(val)) return 'chinese(len=' + val.length + ')';\n    if (val.indexOf('\\n') !== -1) {\n      var lines = val.split(/\\r?\\n/).filter(Boolean).length;\n      return 'multiline(lines=' + lines + ',len=' + val.length + ')';\n    }\n    return 'text(len=' + val.length + ')';\n  }\n\n  // 被动监听用户点击与表单变更（绝不阻止原页面事件）\n  document.addEventListener('click', function (ev) {\n    try {\n      var t = ev.target;\n      if (!t || isInsideRecBar(t)) return;\n      var interactive = t.closest ? t.closest('button,a,input,select,label,[role=\"button\"],[onclick]') : null;\n      var targetDesc = describeElement(interactive || t);\n      if (!targetDesc) return;\n      sendSignal({\n        type: 'event',\n        event: {\n          kind: 'click',\n          frameUrl: String(location.href || ''),\n          target: targetDesc,\n        },\n      });\n    } catch (e) {}\n  }, true);\n\n  document.addEventListener('change', function (ev) {\n    try {\n      var t = ev.target;\n      if (!t || isInsideRecBar(t)) return;\n      var tag = (t.tagName || '').toLowerCase();\n      if (tag !== 'input' && tag !== 'select' && tag !== 'textarea') return;\n      sendSignal({\n        type: 'event',\n        event: {\n          kind: 'input_change',\n          frameUrl: String(location.href || ''),\n          target: describeElement(t),\n          valueShape: classifyValueShape(t),\n        },\n      });\n    } catch (e) {}\n  }, true);\n\n  // 仅在顶层 http/https 业务页挂载极简大按钮悬浮条（不污染 iframe，不污染录制控制台自身）\n  var isTopHttp = false;\n  try {\n    isTopHttp = (window === window.top) && /^https?:$/i.test(location.protocol || '');\n  } catch (e) {}\n\n  if (!isTopHttp) return;\n\n  var barState = {\n    recording: true,\n    paused: false,\n    finishing: false,\n    stepCount: 0,\n    collapsed: false,\n  };\n\n  var refs = null;\n\n  function renderBarState() {\n    if (!refs) return;\n    if (barState.finishing) {\n      refs.dot.style.background = '#f59e0b';\n      refs.dot.style.animation = 'none';\n      refs.statusText.textContent = '正在安全脱敏打包，请稍候...';\n      refs.finishBtn.disabled = true;\n      refs.finishBtn.textContent = '⏳ 正在生成文件...';\n      refs.pauseBtn.style.display = 'none';\n      return;\n    }\n    if (barState.paused) {\n      refs.dot.style.background = '#94a3b8';\n      refs.dot.style.animation = 'none';\n      refs.statusText.textContent = '已暂停录制（已记 ' + barState.stepCount + ' 步）';\n      refs.pauseBtn.textContent = '▶ 继续';\n    } else {\n      refs.dot.style.background = '#ef4444';\n      refs.dot.style.animation = 'aipackPulse 1.4s infinite';\n      refs.statusText.textContent = '正在录制（已记 ' + barState.stepCount + ' 步）';\n      refs.pauseBtn.textContent = '⏸ 暂停';\n    }\n    refs.finishBtn.disabled = false;\n    refs.finishBtn.textContent = '✅ 我操作完了，点这里生成文件';\n    refs.pauseBtn.style.display = barState.collapsed ? 'none' : 'inline-flex';\n    refs.finishBtn.style.display = barState.collapsed ? 'none' : 'inline-flex';\n    refs.collapseBtn.textContent = barState.collapsed ? '展开' : '收起';\n  }\n\n  function mountBar() {\n    if (document.getElementById(HOST_ID)) return;\n    var rootTarget = document.documentElement || document.body;\n    if (!rootTarget) return;\n\n    var host = document.createElement('div');\n    host.id = HOST_ID;\n    host.setAttribute('data-aipack-internal', '1');\n    host.style.cssText = 'all:initial;position:fixed;right:20px;bottom:20px;z-index:2147483647;font-family:\"Microsoft YaHei\",\"PingFang SC\",sans-serif;';\n\n    var shadow = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;\n    var style = document.createElement('style');\n    style.textContent = [\n      '@keyframes aipackPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.82)}}',\n      '.wrap{display:flex;flex-direction:column;gap:8px;background:#0f172a;color:#fff;padding:12px 14px;border-radius:14px;box-shadow:0 10px 30px rgba(15,23,42,.38);border:2px solid #38bdf8;min-width:250px;user-select:none;box-sizing:border-box;}',\n      '.top{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:move;}',\n      '.status{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#f8fafc;}',\n      '.dot{width:11px;height:11px;border-radius:50%;background:#ef4444;flex-shrink:0;animation:aipackPulse 1.4s infinite;}',\n      '.mini-actions{display:flex;align-items:center;gap:6px;}',\n      '.mini-btn{background:#334155;color:#e2e8f0;border:none;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;font-family:inherit;}',\n      '.mini-btn:hover{background:#475569;}',\n      '.finish-btn{display:inline-flex;align-items:center;justify-content:center;width:100%;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 4px 12px rgba(22,163,74,.35);}',\n      '.finish-btn:hover{background:#15803d;}',\n      '.finish-btn:disabled{opacity:.7;cursor:wait;}',\n      '.tip{font-size:11px;color:#94a3b8;text-align:center;}',\n    ].join('');\n\n    var wrap = document.createElement('div');\n    wrap.className = 'wrap';\n    wrap.innerHTML = [\n      '<div class=\"top\" title=\"按住这里可以拖动位置\">',\n      '  <div class=\"status\"><span class=\"dot\"></span><span class=\"stxt\">正在录制（已记 0 步）</span></div>',\n      '  <div class=\"mini-actions\">',\n      '    <button type=\"button\" class=\"mini-btn pause-btn\">⏸ 暂停</button>',\n      '    <button type=\"button\" class=\"mini-btn collapse-btn\">收起</button>',\n      '  </div>',\n      '</div>',\n      '<button type=\"button\" class=\"finish-btn\">✅ 我操作完了，点这里生成文件</button>',\n      '<div class=\"tip\">可按住顶部拖动 · 不会影响业务操作</div>',\n    ].join('');\n\n    shadow.appendChild(style);\n    shadow.appendChild(wrap);\n    rootTarget.appendChild(host);\n\n    refs = {\n      host: host,\n      wrap: wrap,\n      top: wrap.querySelector('.top'),\n      dot: wrap.querySelector('.dot'),\n      statusText: wrap.querySelector('.stxt'),\n      pauseBtn: wrap.querySelector('.pause-btn'),\n      collapseBtn: wrap.querySelector('.collapse-btn'),\n      finishBtn: wrap.querySelector('.finish-btn'),\n    };\n\n    refs.finishBtn.addEventListener('click', function (e) {\n      e.stopPropagation();\n      if (barState.finishing) return;\n      barState.finishing = true;\n      renderBarState();\n      sendSignal({ type: 'cmd', cmd: 'finish' });\n    });\n\n    refs.pauseBtn.addEventListener('click', function (e) {\n      e.stopPropagation();\n      barState.paused = !barState.paused;\n      renderBarState();\n      sendSignal({ type: 'cmd', cmd: barState.paused ? 'pause' : 'resume' });\n    });\n\n    refs.collapseBtn.addEventListener('click', function (e) {\n      e.stopPropagation();\n      barState.collapsed = !barState.collapsed;\n      renderBarState();\n    });\n\n    // 支持员工拖动悬浮条，避免遮挡页面右下角按钮\n    var dragging = false;\n    var startX = 0;\n    var startY = 0;\n    var origRight = 20;\n    var origBottom = 20;\n    refs.top.addEventListener('mousedown', function (e) {\n      if (e.target && e.target.tagName === 'BUTTON') return;\n      dragging = true;\n      startX = e.clientX;\n      startY = e.clientY;\n      origRight = parseInt(host.style.right, 10) || 20;\n      origBottom = parseInt(host.style.bottom, 10) || 20;\n      e.preventDefault();\n    });\n    window.addEventListener('mousemove', function (e) {\n      if (!dragging) return;\n      var dx = e.clientX - startX;\n      var dy = e.clientY - startY;\n      host.style.right = Math.max(8, origRight - dx) + 'px';\n      host.style.bottom = Math.max(8, origBottom - dy) + 'px';\n    });\n    window.addEventListener('mouseup', function () {\n      dragging = false;\n    });\n\n    renderBarState();\n  }\n\n  window.__aipackUpdateBar = function (next) {\n    try {\n      if (!next || typeof next !== 'object') return;\n      if (typeof next.paused === 'boolean') barState.paused = next.paused;\n      if (typeof next.finishing === 'boolean') barState.finishing = next.finishing;\n      if (typeof next.stepCount === 'number') barState.stepCount = next.stepCount;\n      mountBar();\n      renderBarState();\n    } catch (e) {}\n  };\n\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', mountBar, { once: true });\n    setTimeout(mountBar, 600);\n  } else {\n    mountBar();\n  }\n})();\n";
+
+  function decodeConfigFromHash() {
+    var hash = String(location.hash || '').replace(/^#/, '');
+    if (!hash) return {};
+    var m = hash.match(/(?:^|&)cfg=([^&]+)/);
+    if (!m) return {};
+    try {
+      var b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    } catch (e) {
+      return {};
+    }
+  }
+
+  var cfg = decodeConfigFromHash();
+  var saveLocationName = cfg.desktopDir ? '桌面' : '下载文件夹';
+
+  var el = {
+    step1: document.getElementById('step1'),
+    step2: document.getElementById('step2'),
+    step3: document.getElementById('step3'),
+    viewError: document.getElementById('viewError'),
+    errorMsg: document.getElementById('errorMsg'),
+    retryConnectBtn: document.getElementById('retryConnectBtn'),
+    viewStart: document.getElementById('viewStart'),
+    taskBox: document.getElementById('taskBox'),
+    taskText: document.getElementById('taskText'),
+    urlInput: document.getElementById('urlInput'),
+    startBtn: document.getElementById('startBtn'),
+    startWithoutUrlBtn: document.getElementById('startWithoutUrlBtn'),
+    viewRecording: document.getElementById('viewRecording'),
+    recBanner: document.getElementById('recBanner'),
+    recBannerText: document.getElementById('recBannerText'),
+    liveCounter: document.getElementById('liveCounter'),
+    finishBtn: document.getElementById('finishBtn'),
+    reopenUrlBtn: document.getElementById('reopenUrlBtn'),
+    pauseBtn: document.getElementById('pauseBtn'),
+    viewCompiling: document.getElementById('viewCompiling'),
+    viewDone: document.getElementById('viewDone'),
+    doneTitle: document.getElementById('doneTitle'),
+    doneFileName: document.getElementById('doneFileName'),
+    doneNextTip: document.getElementById('doneNextTip'),
+    closeBrowserBtn: document.getElementById('closeBrowserBtn'),
+    redownloadBtn: document.getElementById('redownloadBtn'),
+    recordAgainBtn: document.getElementById('recordAgainBtn'),
+    techSummary: document.getElementById('techSummary'),
+    viewWarn: document.getElementById('viewWarn'),
+    warnMsg: document.getElementById('warnMsg'),
+    backToRecordBtn: document.getElementById('backToRecordBtn'),
+  };
+
+  var recorder = null;
+  var lastResult = null;
+  var finishing = false;
+
+  function setStep(activeNum) {
+    var list = [el.step1, el.step2, el.step3];
+    for (var i = 0; i < list.length; i++) {
+      list[i].classList.remove('active', 'done');
+      if (i + 1 < activeNum) list[i].classList.add('done');
+      else if (i + 1 === activeNum) list[i].classList.add('active');
+    }
+  }
+
+  function showView(viewEl) {
+    [el.viewError, el.viewStart, el.viewRecording, el.viewCompiling, el.viewDone, el.viewWarn].forEach(function (v) {
+      v.classList.add('hidden');
+    });
+    viewEl.classList.remove('hidden');
+  }
+
+  function triggerDownload(zipBytes, fileName) {
+    var blob = new Blob([zipBytes], { type: 'application/zip' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  function renderTechSummary(res) {
+    var m = res.manifest || {};
+    var st = m.stats || {};
+    var aud = res.audit || {};
+    var kb = (res.zipBytes ? res.zipBytes.length / 1024 : 0).toFixed(1);
+    el.techSummary.innerHTML = [
+      '<div><b>采集模式：</b>' + (m.capture_mode || 'cdp_oneclick') + '</div>',
+      '<div><b>脱敏门禁：</b>' + (aud.passed ? '✅ 通过（0 项高危残留）' : '❌ 拦截') + '</div>',
+      '<div><b>业务接口聚类：</b>' + (st.api_endpoints || 0) + ' 个（原始请求 ' + (st.raw_requests || 0) + ' 条）</div>',
+      '<div><b>页面与业务 JS：</b>' + (st.pages_kept || 0) + ' 页 / ' + (st.biz_scripts_kept || 0) + ' 个脚本</div>',
+      '<div><b>操作时间线：</b>' + (st.user_flow_events || 0) + ' 条事件</div>',
+      '<div><b>压缩包体积：</b>' + kb + ' KB</div>',
+      '<div><b>认证/WAF 识别：</b>CAS=' + (m.auth_profile && m.auth_profile.cas_detected ? '是' : '否') + ' / 瑞数=' + (m.waf_profile && m.waf_profile.ruishu_detected ? '是' : '否') + '</div>',
+      '<div><b>内网源站：</b>' + ((m.origins && m.origins.join(', ')) || '-') + '</div>',
+    ].join('');
+  }
+
+  async function handleFinish() {
+    if (finishing || !recorder) return;
+    finishing = true;
+    showView(el.viewCompiling);
+    setStep(3);
+    try {
+      var res = await recorder.finishAndCompile();
+      lastResult = res;
+      var st = (res.manifest && res.manifest.stats) || {};
+      if ((st.raw_requests || 0) === 0 && (st.pages_kept || 0) === 0) {
+        el.warnMsg.innerHTML = '⚠️ <b>还没有录到内网页面的操作。</b><br>请先打开内网系统，正常登录并操作 1 遍业务，再点击【我操作完了】按钮。';
+        showView(el.viewWarn);
+        setStep(2);
+        return;
+      }
+      if (!res.ok || !res.zipBytes) {
+        el.warnMsg.innerHTML = '🛡️ <b>为了保护您的信息安全，系统检测到疑似未脱敏内容，已自动阻止导出。</b><br>请联系技术人员协助查看处理。';
+        showView(el.viewWarn);
+        setStep(2);
+        return;
+      }
+      triggerDownload(res.zipBytes, res.fileName);
+      el.doneTitle.textContent = '录制完成！脱敏文件已经放到您的电脑【' + saveLocationName + '】上了';
+      el.doneFileName.textContent = res.fileName;
+      el.doneNextTip.innerHTML = '请直接把<b>' + saveLocationName + '</b>上的这个压缩包发给技术人员即可。<br>您的密码、姓名、手机号、单号都已自动隐藏，电脑里没有留下原始敏感文件。';
+      renderTechSummary(res);
+      showView(el.viewDone);
+      setStep(4);
+    } catch (err) {
+      el.warnMsg.textContent = '打包过程中出现异常：' + (err && err.message ? err.message : String(err));
+      showView(el.viewWarn);
+      setStep(2);
+    } finally {
+      finishing = false;
+    }
+  }
+
+  async function initRecorder() {
+    if (cfg.taskHint) {
+      el.taskText.textContent = cfg.taskHint;
+      el.taskBox.classList.remove('hidden');
+    }
+    if (cfg.defaultUrl) {
+      el.urlInput.value = cfg.defaultUrl;
+    }
+
+    if (!cfg.wsUrl) {
+      el.errorMsg.innerHTML = '⚠️ <b>请不要直接打开这个内部文件。</b><br>请关闭本页，返回上一层文件夹，双击 <b>【点我开始录制.bat】</b> 启动工具！';
+      el.retryConnectBtn.classList.add('hidden');
+      showView(el.viewError);
+      return;
+    }
+
+    recorder = window.AiPackCdpRecorder.createCdpRecorder({
+      wsUrl: cfg.wsUrl,
+      pageHelperSource: PAGE_HELPER_SOURCE,
+      downloadDir: cfg.desktopDir || '',
+      onStatusChange: function (st) {
+        el.liveCounter.textContent = '已自动记录：' + st.requestCount + ' 条业务数据 · ' + st.eventCount + ' 次页面操作';
+        if (st.paused) {
+          el.recBanner.classList.add('paused');
+          el.recBannerText.textContent = '已暂停录制（点“继续录制”可恢复）';
+          el.pauseBtn.textContent = '▶ 继续录制';
+        } else {
+          el.recBanner.classList.remove('paused');
+          el.recBannerText.textContent = '正在录制您的操作…';
+          el.pauseBtn.textContent = '⏸ 暂停录制';
+        }
+      },
+      onRemoteFinish: function () {
+        handleFinish();
+      },
+    });
+
+    try {
+      await recorder.connect();
+      el.startBtn.disabled = false;
+      el.startBtn.textContent = '🚀 点这里打开内网并开始录制';
+      el.startWithoutUrlBtn.disabled = false;
+      document.body.dataset.ready = '1';
+      showView(el.viewStart);
+      setStep(1);
+    } catch (err) {
+      el.errorMsg.textContent = '连接录制通道失败：' + (err && err.message ? err.message : String(err));
+      el.retryConnectBtn.classList.remove('hidden');
+      showView(el.viewError);
+    }
+  }
+
+  el.startBtn.addEventListener('click', async function () {
+    if (!recorder) return;
+    var url = el.urlInput.value.trim();
+    if (!url) {
+      el.urlInput.focus();
+      el.urlInput.style.borderColor = '#ef4444';
+      return;
+    }
+    el.urlInput.style.borderColor = '#cbd5e1';
+    showView(el.viewRecording);
+    setStep(2);
+    await recorder.start(url);
+  });
+
+  el.startWithoutUrlBtn.addEventListener('click', async function () {
+    if (!recorder) return;
+    showView(el.viewRecording);
+    setStep(2);
+    await recorder.start('');
+  });
+
+  el.reopenUrlBtn.addEventListener('click', async function () {
+    if (!recorder) return;
+    var url = el.urlInput.value.trim() || cfg.defaultUrl || '';
+    if (url) await recorder.openUrl(url);
+  });
+
+  el.pauseBtn.addEventListener('click', function () {
+    if (!recorder) return;
+    var st = recorder.getState();
+    if (st.paused) recorder.resume();
+    else recorder.pause();
+  });
+
+  el.finishBtn.addEventListener('click', function () {
+    handleFinish();
+  });
+
+  el.redownloadBtn.addEventListener('click', function () {
+    if (lastResult && lastResult.zipBytes) {
+      triggerDownload(lastResult.zipBytes, lastResult.fileName);
+    }
+  });
+
+  el.recordAgainBtn.addEventListener('click', function () {
+    showView(el.viewStart);
+    setStep(1);
+  });
+
+  el.backToRecordBtn.addEventListener('click', function () {
+    showView(el.viewStart);
+    setStep(1);
+  });
+
+  el.closeBrowserBtn.addEventListener('click', async function () {
+    if (recorder) await recorder.closeBrowser();
+    window.close();
+  });
+
+  el.retryConnectBtn.addEventListener('click', function () {
+    initRecorder();
+  });
+
+  // 供自动化测试或技术排障读取状态（不暴露任何明文敏感数据）
+  window.__AIPACK_RECORDER_APP__ = {
+    getRecorder: function () { return recorder; },
+    getLastResult: function () { return lastResult; },
+    finishNow: handleFinish,
+  };
+
+  initRecorder();
+})();
+</script>
+</body>
+</html>

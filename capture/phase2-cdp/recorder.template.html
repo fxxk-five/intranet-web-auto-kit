@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>内网业务一键录制助手</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 18px 48px;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .header p {
+      margin: 0;
+      font-size: 16px;
+      color: #475569;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .step-item {
+      background: #e2e8f0;
+      color: #475569;
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      transition: all 0.2s;
+    }
+    .step-item.active {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+    }
+    .step-item.done {
+      background: #16a34a;
+      color: #ffffff;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 28px 30px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+    .hidden { display: none !important; }
+    .task-box {
+      background: #fffbeb;
+      border: 2px solid #f59e0b;
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 22px;
+    }
+    .task-box-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #92400e;
+      margin-bottom: 6px;
+    }
+    .task-box-body {
+      font-size: 17px;
+      font-weight: 600;
+      color: #78350f;
+      white-space: pre-wrap;
+    }
+    .field-label {
+      display: block;
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #1e293b;
+    }
+    .url-input {
+      width: 100%;
+      font-size: 18px;
+      padding: 15px 16px;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      outline: none;
+      font-family: inherit;
+      margin-bottom: 18px;
+    }
+    .url-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 14px;
+      font-family: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.06s, background 0.15s;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-giant {
+      width: 100%;
+      padding: 18px 22px;
+      font-size: 21px;
+    }
+    .btn-primary {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success {
+      background: #16a34a;
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.30);
+    }
+    .btn-success:hover { background: #15803d; }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .sub-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: #475569;
+      text-decoration: underline;
+      font-size: 15px;
+      cursor: pointer;
+      padding: 6px;
+      font-family: inherit;
+    }
+    .link-btn:hover { color: #0f172a; }
+    .rec-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #fef2f2;
+      border: 2px solid #f87171;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 20px;
+      font-size: 22px;
+      font-weight: 800;
+      color: #b91c1c;
+    }
+    .rec-banner.paused {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      color: #475569;
+    }
+    .pulse-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ef4444;
+      animation: pulse 1.3s infinite;
+      flex-shrink: 0;
+    }
+    .rec-banner.paused .pulse-dot {
+      background: #94a3b8;
+      animation: none;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+    .guide-list {
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 18px 22px;
+      margin: 0 0 20px;
+      list-style: none;
+      font-size: 17px;
+      color: #1e293b;
+    }
+    .guide-list li {
+      margin-bottom: 10px;
+    }
+    .guide-list li:last-child { margin-bottom: 0; }
+    .live-counter {
+      text-align: center;
+      font-size: 16px;
+      color: #334155;
+      background: #eff6ff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      font-weight: 700;
+    }
+    .success-hero {
+      text-align: center;
+      padding: 6px 0 18px;
+    }
+    .success-icon {
+      font-size: 54px;
+      line-height: 1.1;
+      margin-bottom: 10px;
+    }
+    .success-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #15803d;
+      margin-bottom: 10px;
+    }
+    .file-pill {
+      background: #f0fdf4;
+      border: 2px dashed #16a34a;
+      border-radius: 14px;
+      padding: 16px 18px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #166534;
+      word-break: break-all;
+      margin: 14px 0 18px;
+    }
+    .next-tip {
+      font-size: 17px;
+      color: #334155;
+      margin-bottom: 22px;
+    }
+    .alert-box {
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .alert-warn {
+      background: #fff7ed;
+      border: 2px solid #fb923c;
+      color: #9a3412;
+    }
+    .alert-err {
+      background: #fef2f2;
+      border: 2px solid #ef4444;
+      color: #991b1b;
+    }
+    .spinner-wrap {
+      text-align: center;
+      padding: 32px 10px;
+    }
+    .spinner {
+      width: 52px;
+      height: 52px;
+      border: 6px solid #e2e8f0;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      margin: 0 auto 18px;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .safe-footer {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 14px;
+      color: #64748b;
+    }
+    details.tech-details {
+      margin-top: 22px;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 14px;
+      font-size: 13px;
+      color: #475569;
+    }
+    details.tech-details summary {
+      cursor: pointer;
+      color: #64748b;
+      font-weight: 600;
+    }
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>内网业务一键录制助手</h1>
+      <p>只需正常操作一遍业务，系统自动脱敏打包，不用按 F12，也不用懂电脑设置</p>
+    </div>
+
+    <div class="steps">
+      <div class="step-item active" id="step1">① 打开内网并开始</div>
+      <div class="step-item" id="step2">② 正常操作业务</div>
+      <div class="step-item" id="step3">③ 自动生成到桌面</div>
+    </div>
+
+    <!-- 错误提示页（例如员工误双击了内部 HTML） -->
+    <div class="card hidden" id="viewError">
+      <div class="alert-box alert-err" id="errorMsg"></div>
+      <button class="btn btn-primary btn-giant" id="retryConnectBtn">🔄 重试连接</button>
+    </div>
+
+    <!-- 视图 1：准备开始 -->
+    <div class="card" id="viewStart">
+      <div class="task-box hidden" id="taskBox">
+        <div class="task-box-title">📋 技术人员给您的操作提示：</div>
+        <div class="task-box-body" id="taskText"></div>
+      </div>
+
+      <label class="field-label" for="urlInput">请确认或粘贴平时打开的内网网址：</label>
+      <input
+        type="text"
+        id="urlInput"
+        class="url-input"
+        placeholder="例如：http://10.1.2.3:8080/login（不知道可问技术人员）"
+        autocomplete="off"
+      >
+
+      <button class="btn btn-primary btn-giant" id="startBtn" disabled>⏳ 正在准备录制环境...</button>
+
+      <div class="sub-actions">
+        <button class="link-btn" id="startWithoutUrlBtn" disabled>先直接开始录制，我自己新建标签页输入网址</button>
+      </div>
+    </div>
+
+    <!-- 视图 2：正在录制 -->
+    <div class="card hidden" id="viewRecording">
+      <div class="rec-banner" id="recBanner">
+        <span class="pulse-dot"></span>
+        <span id="recBannerText">正在录制您的操作…</span>
+      </div>
+
+      <ul class="guide-list">
+        <li><b>第 1 步：</b>请在刚才打开的内网页面里，像平时上班一样正常登录并操作 <b>1～2 遍</b>。</li>
+        <li><b>第 2 步：</b>操作完后，直接点页面右下角的绿色 <b>【✅ 我操作完了】</b> 按钮，或者回到这里点下面的大按钮。</li>
+      </ul>
+
+      <div class="live-counter" id="liveCounter">已自动记录：0 条业务数据 · 0 次页面点击</div>
+
+      <button class="btn btn-success btn-giant" id="finishBtn">✅ 我操作完了，点这里生成脱敏文件</button>
+
+      <div class="sub-actions">
+        <button class="btn btn-secondary" id="reopenUrlBtn">🌐 再次打开内网页面</button>
+        <button class="btn btn-secondary" id="pauseBtn">⏸ 暂停录制</button>
+      </div>
+    </div>
+
+    <!-- 视图 3：正在脱敏打包 -->
+    <div class="card hidden" id="viewCompiling">
+      <div class="spinner-wrap">
+        <div class="spinner"></div>
+        <div style="font-size:21px;font-weight:800;margin-bottom:8px;">正在自动清除密码和敏感信息，并生成文件…</div>
+        <div style="font-size:15px;color:#64748b;">通常只需要 2～3 秒，请不要关闭浏览器</div>
+      </div>
+    </div>
+
+    <!-- 视图 4：完成 -->
+    <div class="card hidden" id="viewDone">
+      <div class="success-hero">
+        <div class="success-icon">🎉</div>
+        <div class="success-title" id="doneTitle">录制完成！脱敏文件已经放到您的电脑【桌面】上了</div>
+        <div class="file-pill" id="doneFileName">发给技术_intranet.zip</div>
+        <div class="next-tip" id="doneNextTip">
+          请直接把桌面上的这个压缩包发给技术人员即可。<br>
+          您的密码、姓名、手机号、单号都已自动替换隐藏，未留下任何原始敏感文件。
+        </div>
+      </div>
+
+      <button class="btn btn-success btn-giant" id="closeBrowserBtn">👋 完成，点这里关闭录制窗口</button>
+
+      <div class="sub-actions">
+        <button class="btn btn-secondary" id="redownloadBtn">📥 没看到文件？点这里再下载一次</button>
+        <button class="btn btn-secondary" id="recordAgainBtn">🔄 重新录一遍</button>
+      </div>
+
+      <details class="tech-details">
+        <summary>🔧 技术人员自检摘要（普通员工无需查看）</summary>
+        <div class="tech-grid" id="techSummary"></div>
+      </details>
+    </div>
+
+    <!-- 视图 5：空录制/安全拦截提醒 -->
+    <div class="card hidden" id="viewWarn">
+      <div class="alert-box alert-warn" id="warnMsg"></div>
+      <button class="btn btn-primary btn-giant" id="backToRecordBtn">🔄 返回继续录制</button>
+    </div>
+
+    <div class="safe-footer">
+      🔒 安全说明：所有数据仅在本机内存实时脱敏，不联网上传；关闭本窗口后会自动清除临时浏览器缓存。
+    </div>
+  </div>
+
+<!--__INLINED_CORE_SCRIPTS__-->
+<script>
+(function () {
+  'use strict';
+
+  var PAGE_HELPER_SOURCE = /*__PAGE_HELPER_JSON__*/"";
+
+  function decodeConfigFromHash() {
+    var hash = String(location.hash || '').replace(/^#/, '');
+    if (!hash) return {};
+    var m = hash.match(/(?:^|&)cfg=([^&]+)/);
+    if (!m) return {};
+    try {
+      var b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    } catch (e) {
+      return {};
+    }
+  }
+
+  var cfg = decodeConfigFromHash();
+  var saveLocationName = cfg.desktopDir ? '桌面' : '下载文件夹';
+
+  var el = {
+    step1: document.getElementById('step1'),
+    step2: document.getElementById('step2'),
+    step3: document.getElementById('step3'),
+    viewError: document.getElementById('viewError'),
+    errorMsg: document.getElementById('errorMsg'),
+    retryConnectBtn: document.getElementById('retryConnectBtn'),
+    viewStart: document.getElementById('viewStart'),
+    taskBox: document.getElementById('taskBox'),
+    taskText: document.getElementById('taskText'),
+    urlInput: document.getElementById('urlInput'),
+    startBtn: document.getElementById('startBtn'),
+    startWithoutUrlBtn: document.getElementById('startWithoutUrlBtn'),
+    viewRecording: document.getElementById('viewRecording'),
+    recBanner: document.getElementById('recBanner'),
+    recBannerText: document.getElementById('recBannerText'),
+    liveCounter: document.getElementById('liveCounter'),
+    finishBtn: document.getElementById('finishBtn'),
+    reopenUrlBtn: document.getElementById('reopenUrlBtn'),
+    pauseBtn: document.getElementById('pauseBtn'),
+    viewCompiling: document.getElementById('viewCompiling'),
+    viewDone: document.getElementById('viewDone'),
+    doneTitle: document.getElementById('doneTitle'),
+    doneFileName: document.getElementById('doneFileName'),
+    doneNextTip: document.getElementById('doneNextTip'),
+    closeBrowserBtn: document.getElementById('closeBrowserBtn'),
+    redownloadBtn: document.getElementById('redownloadBtn'),
+    recordAgainBtn: document.getElementById('recordAgainBtn'),
+    techSummary: document.getElementById('techSummary'),
+    viewWarn: document.getElementById('viewWarn'),
+    warnMsg: document.getElementById('warnMsg'),
+    backToRecordBtn: document.getElementById('backToRecordBtn'),
+  };
+
+  var recorder = null;
+  var lastResult = null;
+  var finishing = false;
+
+  function setStep(activeNum) {
+    var list = [el.step1, el.step2, el.step3];
+    for (var i = 0; i < list.length; i++) {
+      list[i].classList.remove('active', 'done');
+      if (i + 1 < activeNum) list[i].classList.add('done');
+      else if (i + 1 === activeNum) list[i].classList.add('active');
+    }
+  }
+
+  function showView(viewEl) {
+    [el.viewError, el.viewStart, el.viewRecording, el.viewCompiling, el.viewDone, el.viewWarn].forEach(function (v) {
+      v.classList.add('hidden');
+    });
+    viewEl.classList.remove('hidden');
+  }
+
+  function triggerDownload(zipBytes, fileName) {
+    var blob = new Blob([zipBytes], { type: 'application/zip' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  function renderTechSummary(res) {
+    var m = res.manifest || {};
+    var st = m.stats || {};
+    var aud = res.audit || {};
+    var kb = (res.zipBytes ? res.zipBytes.length / 1024 : 0).toFixed(1);
+    el.techSummary.innerHTML = [
+      '<div><b>采集模式：</b>' + (m.capture_mode || 'cdp_oneclick') + '</div>',
+      '<div><b>脱敏门禁：</b>' + (aud.passed ? '✅ 通过（0 项高危残留）' : '❌ 拦截') + '</div>',
+      '<div><b>业务接口聚类：</b>' + (st.api_endpoints || 0) + ' 个（原始请求 ' + (st.raw_requests || 0) + ' 条）</div>',
+      '<div><b>页面与业务 JS：</b>' + (st.pages_kept || 0) + ' 页 / ' + (st.biz_scripts_kept || 0) + ' 个脚本</div>',
+      '<div><b>操作时间线：</b>' + (st.user_flow_events || 0) + ' 条事件</div>',
+      '<div><b>压缩包体积：</b>' + kb + ' KB</div>',
+      '<div><b>认证/WAF 识别：</b>CAS=' + (m.auth_profile && m.auth_profile.cas_detected ? '是' : '否') + ' / 瑞数=' + (m.waf_profile && m.waf_profile.ruishu_detected ? '是' : '否') + '</div>',
+      '<div><b>内网源站：</b>' + ((m.origins && m.origins.join(', ')) || '-') + '</div>',
+    ].join('');
+  }
+
+  async function handleFinish() {
+    if (finishing || !recorder) return;
+    finishing = true;
+    showView(el.viewCompiling);
+    setStep(3);
+    try {
+      var res = await recorder.finishAndCompile();
+      lastResult = res;
+      var st = (res.manifest && res.manifest.stats) || {};
+      if ((st.raw_requests || 0) === 0 && (st.pages_kept || 0) === 0) {
+        el.warnMsg.innerHTML = '⚠️ <b>还没有录到内网页面的操作。</b><br>请先打开内网系统，正常登录并操作 1 遍业务，再点击【我操作完了】按钮。';
+        showView(el.viewWarn);
+        setStep(2);
+        return;
+      }
+      if (!res.ok || !res.zipBytes) {
+        el.warnMsg.innerHTML = '🛡️ <b>为了保护您的信息安全，系统检测到疑似未脱敏内容，已自动阻止导出。</b><br>请联系技术人员协助查看处理。';
+        showView(el.viewWarn);
+        setStep(2);
+        return;
+      }
+      triggerDownload(res.zipBytes, res.fileName);
+      el.doneTitle.textContent = '录制完成！脱敏文件已经放到您的电脑【' + saveLocationName + '】上了';
+      el.doneFileName.textContent = res.fileName;
+      el.doneNextTip.innerHTML = '请直接把<b>' + saveLocationName + '</b>上的这个压缩包发给技术人员即可。<br>您的密码、姓名、手机号、单号都已自动隐藏，电脑里没有留下原始敏感文件。';
+      renderTechSummary(res);
+      showView(el.viewDone);
+      setStep(4);
+    } catch (err) {
+      el.warnMsg.textContent = '打包过程中出现异常：' + (err && err.message ? err.message : String(err));
+      showView(el.viewWarn);
+      setStep(2);
+    } finally {
+      finishing = false;
+    }
+  }
+
+  async function initRecorder() {
+    if (cfg.taskHint) {
+      el.taskText.textContent = cfg.taskHint;
+      el.taskBox.classList.remove('hidden');
+    }
+    if (cfg.defaultUrl) {
+      el.urlInput.value = cfg.defaultUrl;
+    }
+
+    if (!cfg.wsUrl) {
+      el.errorMsg.innerHTML = '⚠️ <b>请不要直接打开这个内部文件。</b><br>请关闭本页，返回上一层文件夹，双击 <b>【点我开始录制.bat】</b> 启动工具！';
+      el.retryConnectBtn.classList.add('hidden');
+      showView(el.viewError);
+      return;
+    }
+
+    recorder = window.AiPackCdpRecorder.createCdpRecorder({
+      wsUrl: cfg.wsUrl,
+      pageHelperSource: PAGE_HELPER_SOURCE,
+      downloadDir: cfg.desktopDir || '',
+      onStatusChange: function (st) {
+        el.liveCounter.textContent = '已自动记录：' + st.requestCount + ' 条业务数据 · ' + st.eventCount + ' 次页面操作';
+        if (st.paused) {
+          el.recBanner.classList.add('paused');
+          el.recBannerText.textContent = '已暂停录制（点“继续录制”可恢复）';
+          el.pauseBtn.textContent = '▶ 继续录制';
+        } else {
+          el.recBanner.classList.remove('paused');
+          el.recBannerText.textContent = '正在录制您的操作…';
+          el.pauseBtn.textContent = '⏸ 暂停录制';
+        }
+      },
+      onRemoteFinish: function () {
+        handleFinish();
+      },
+    });
+
+    try {
+      await recorder.connect();
+      el.startBtn.disabled = false;
+      el.startBtn.textContent = '🚀 点这里打开内网并开始录制';
+      el.startWithoutUrlBtn.disabled = false;
+      document.body.dataset.ready = '1';
+      showView(el.viewStart);
+      setStep(1);
+    } catch (err) {
+      el.errorMsg.textContent = '连接录制通道失败：' + (err && err.message ? err.message : String(err));
+      el.retryConnectBtn.classList.remove('hidden');
+      showView(el.viewError);
+    }
+  }
+
+  el.startBtn.addEventListener('click', async function () {
+    if (!recorder) return;
+    var url = el.urlInput.value.trim();
+    if (!url) {
+      el.urlInput.focus();
+      el.urlInput.style.borderColor = '#ef4444';
+      return;
+    }
+    el.urlInput.style.borderColor = '#cbd5e1';
+    showView(el.viewRecording);
+    setStep(2);
+    await recorder.start(url);
+  });
+
+  el.startWithoutUrlBtn.addEventListener('click', async function () {
+    if (!recorder) return;
+    showView(el.viewRecording);
+    setStep(2);
+    await recorder.start('');
+  });
+
+  el.reopenUrlBtn.addEventListener('click', async function () {
+    if (!recorder) return;
+    var url = el.urlInput.value.trim() || cfg.defaultUrl || '';
+    if (url) await recorder.openUrl(url);
+  });
+
+  el.pauseBtn.addEventListener('click', function () {
+    if (!recorder) return;
+    var st = recorder.getState();
+    if (st.paused) recorder.resume();
+    else recorder.pause();
+  });
+
+  el.finishBtn.addEventListener('click', function () {
+    handleFinish();
+  });
+
+  el.redownloadBtn.addEventListener('click', function () {
+    if (lastResult && lastResult.zipBytes) {
+      triggerDownload(lastResult.zipBytes, lastResult.fileName);
+    }
+  });
+
+  el.recordAgainBtn.addEventListener('click', function () {
+    showView(el.viewStart);
+    setStep(1);
+  });
+
+  el.backToRecordBtn.addEventListener('click', function () {
+    showView(el.viewStart);
+    setStep(1);
+  });
+
+  el.closeBrowserBtn.addEventListener('click', async function () {
+    if (recorder) await recorder.closeBrowser();
+    window.close();
+  });
+
+  el.retryConnectBtn.addEventListener('click', function () {
+    initRecorder();
+  });
+
+  // 供自动化测试或技术排障读取状态（不暴露任何明文敏感数据）
+  window.__AIPACK_RECORDER_APP__ = {
+    getRecorder: function () { return recorder; },
+    getLastResult: function () { return lastResult; },
+    finishNow: handleFinish,
+  };
+
+  initRecorder();
+})();
+</script>
+</body>
+</html>
